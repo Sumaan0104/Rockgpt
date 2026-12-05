@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit, getSessionState, SESSION_COOKIE_NAME } from "@/lib/auth";
-import { createChatStream, type StreamAttachment } from "@/lib/ai-stream";
+import { createChatStream, type StreamAttachment, type WebSource } from "@/lib/ai-stream";
 import { globalStore, type StoredMessage } from "@/lib/store";
 import { proxyBackendRequest } from "@/lib/backend-auth";
 import { generateUUID } from "@/lib/utils";
@@ -14,6 +14,7 @@ const postMessageSchema = z
     attachments: z.array(z.any()).max(8).optional(),
     fast: z.boolean().optional().default(false),
     mode: z.enum(["fast", "think", "deep"]).optional(),
+    webSearch: z.boolean().optional().default(false),
     instructions: z.string().max(600).optional().default(""),
     isFirstTurn: z.boolean().optional().default(false),
   })
@@ -81,6 +82,7 @@ export async function POST(
   let attachments: StreamAttachment[] | undefined;
   let fast = false;
   let mode: "fast" | "think" | "deep" = "fast";
+  let webSearch = false;
   let instructions = "";
   let isFirstTurn = false;
 
@@ -93,6 +95,7 @@ export async function POST(
     attachments = parsed.attachments;
     mode = parsed.mode ?? (parsed.fast ? "fast" : "think");
     fast = mode === "fast";
+    webSearch = Boolean(parsed.webSearch);
     instructions = parsed.instructions;
     isFirstTurn = parsed.isFirstTurn;
   } catch (err) {
@@ -201,8 +204,12 @@ export async function POST(
           abortController.abort();
         },
         text: "",
+        sources: [] as WebSource[],
+        status: "complete" as "complete" | "stopped" | "error",
       };
       activeGenerations.set(chatId, generationRecord);
+      const reqStartedAt = Date.now();
+      let timingInfo: { searchMs?: number; firstTokenMs?: number; model?: string } = {};
 
       try {
         controller.enqueue(
@@ -241,25 +248,47 @@ export async function POST(
             chatId,
             fast,
             mode,
+            webSearch,
             instructions,
             image,
             attachments,
+            onStatus: (label) => {
+              if (aborted) return;
+              try {
+                controller.enqueue(encoder.encode(`event: status\ndata: ${JSON.stringify({ label })}\n\n`));
+              } catch {}
+            },
+            onSources: (srcs) => {
+              if (aborted || !srcs?.length) return;
+              generationRecord.sources = srcs;
+              try {
+                controller.enqueue(encoder.encode(`event: sources\ndata: ${JSON.stringify({ sources: srcs })}\n\n`));
+              } catch {}
+            },
+            onTiming: (t) => {
+              timingInfo = { ...timingInfo, ...t };
+            },
           });
 
           for await (const chunk of textStream) {
-            if (aborted) break;
+            if (aborted) {
+              generationRecord.status = "stopped";
+              break;
+            }
             generationRecord.text += chunk;
             try {
               controller.enqueue(
                 encoder.encode(`event: delta\ndata: ${JSON.stringify({ chunk })}\n\n`)
               );
             } catch {
+              aborted = true;
+              generationRecord.status = "stopped";
               break;
             }
           }
         }
 
-        // Ensure parallel user message save finished (no DB write blocks first token; sequentialized before assistant save)
+        // Ensure parallel user message save finished before assistant save
         let userSaveAllowed = true;
         if (userSavePromise) {
           const userSaveRes = await userSavePromise;
@@ -275,16 +304,23 @@ export async function POST(
           }
         }
 
+        // Persist assistant message EVEN IF stopped or errored midway
         const finalText = generationRecord.text.trim();
-        if (finalText && !aborted && userSaveAllowed) {
+        if (finalText && userSaveAllowed) {
           let assistantMsgId = generateUUID();
+          const finalStatus = aborted ? "stopped" : generationRecord.status;
 
           if (!user.email.startsWith("guest-")) {
             try {
               const saved = await proxyBackendRequest(`/api/chats/${chatId}/messages`, {
                 method: "POST",
                 user,
-                body: { role: "assistant", content: finalText },
+                body: {
+                  role: "assistant",
+                  content: finalText,
+                  sources: generationRecord.sources,
+                  status: finalStatus,
+                },
                 timeoutMs: 8000,
                 clientIp,
               });
@@ -304,14 +340,37 @@ export async function POST(
             created_at: new Date(),
           });
 
-          try {
-            controller.enqueue(
-              encoder.encode(`event: done\ndata: ${JSON.stringify({ message_id: assistantMsgId })}\n\n`)
-            );
-          } catch {}
+          if (!aborted) {
+            try {
+              controller.enqueue(
+                encoder.encode(`event: done\ndata: ${JSON.stringify({ message_id: assistantMsgId })}\n\n`)
+              );
+            } catch {}
+          }
         }
+
+        console.log(
+          `[VERCEL CHAT TIMINGS] mode=${mode} webSearch=${webSearch} searchMs=${timingInfo.searchMs ?? 0} firstTokenMs=${timingInfo.firstTokenMs ?? Date.now() - reqStartedAt} totalMs=${Date.now() - reqStartedAt} model=${timingInfo.model || "n/a"} sources=${generationRecord.sources.length}`
+        );
       } catch (streamErr) {
+        generationRecord.status = "error";
         console.error("Stream generation error:", streamErr);
+        // Save any partial response before reporting error
+        const partial = generationRecord.text.trim();
+        if (partial && !user.email.startsWith("guest-")) {
+          proxyBackendRequest(`/api/chats/${chatId}/messages`, {
+            method: "POST",
+            user,
+            body: {
+              role: "assistant",
+              content: partial,
+              sources: generationRecord.sources,
+              status: "error",
+            },
+            timeoutMs: 6000,
+            clientIp,
+          }).catch(() => {});
+        }
         try {
           controller.enqueue(
             encoder.encode(`event: error\ndata: ${JSON.stringify({ message: "Generation failed" })}\n\n`)

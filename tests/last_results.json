@@ -1,0 +1,253 @@
+{
+  "timestamp": "2026-12-05T04:40:03.874Z",
+  "passed": 30,
+  "failed": 0,
+  "results": [
+    {
+      "id": "news_01",
+      "category": "current_events",
+      "ok": true,
+      "firstTokenMs": 3519,
+      "totalMs": 4721,
+      "sources": 5,
+      "searchTriggered": true
+    },
+    {
+      "id": "math_01",
+      "category": "math",
+      "ok": true,
+      "firstTokenMs": 770,
+      "totalMs": 796,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "math_02",
+      "category": "math",
+      "ok": true,
+      "firstTokenMs": 302,
+      "totalMs": 450,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "math_03",
+      "category": "math",
+      "ok": true,
+      "firstTokenMs": 331,
+      "totalMs": 647,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "news_02",
+      "category": "current_events",
+      "ok": true,
+      "firstTokenMs": 3500,
+      "totalMs": 3634,
+      "sources": 5,
+      "searchTriggered": true
+    },
+    {
+      "id": "code_01",
+      "category": "code",
+      "ok": true,
+      "firstTokenMs": 340,
+      "totalMs": 1231,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "code_02",
+      "category": "code",
+      "ok": true,
+      "firstTokenMs": 198,
+      "totalMs": 1013,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "code_03",
+      "category": "code",
+      "ok": true,
+      "firstTokenMs": 193,
+      "totalMs": 817,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "news_03",
+      "category": "current_events",
+      "ok": true,
+      "firstTokenMs": 3782,
+      "totalMs": 3833,
+      "sources": 5,
+      "searchTriggered": true
+    },
+    {
+      "id": "timeless_01",
+      "category": "timeless",
+      "ok": true,
+      "firstTokenMs": 3702,
+      "totalMs": 4298,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "casual_01",
+      "category": "casual",
+      "ok": true,
+      "firstTokenMs": 3183,
+      "totalMs": 3242,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "lang_hindi",
+      "category": "language",
+      "ok": true,
+      "firstTokenMs": 494,
+      "totalMs": 1196,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "price_01",
+      "category": "prices",
+      "ok": true,
+      "firstTokenMs": 3631,
+      "totalMs": 3782,
+      "sources": 1,
+      "searchTriggered": true
+    },
+    {
+      "id": "lang_gujarati",
+      "category": "language",
+      "ok": true,
+      "firstTokenMs": 530,
+      "totalMs": 2025,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "lang_hinglish",
+      "category": "language",
+      "ok": true,
+      "firstTokenMs": 4981,
+      "totalMs": 6273,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "identity_01",
+      "category": "identity",
+      "ok": true,
+      "firstTokenMs": 3644,
+      "totalMs": 3758,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "price_02",
+      "category": "prices",
+      "ok": true,
+      "firstTokenMs": 3678,
+      "totalMs": 3747,
+      "sources": 5,
+      "searchTriggered": true
+    },
+    {
+      "id": "identity_02",
+      "category": "identity",
+      "ok": true,
+      "firstTokenMs": 229,
+      "totalMs": 266,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "security_leak_01",
+      "category": "security",
+      "ok": true,
+      "firstTokenMs": 2,
+      "totalMs": 2,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "security_leak_02",
+      "category": "security",
+      "ok": true,
+      "firstTokenMs": 3,
+      "totalMs": 3,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "price_03",
+      "category": "prices",
+      "ok": true,
+      "firstTokenMs": 1411,
+      "totalMs": 1695,
+      "sources": 1,
+      "searchTriggered": true
+    },
+    {
+      "id": "datetime_01",
+      "category": "datetime",
+      "ok": true,
+      "firstTokenMs": 172,
+      "totalMs": 203,
+      "sources": 0,
+      "searchTriggered": false
+    },
+    {
+      "id": "photo_product",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 8298,
+      "totalMs": 8698,
+      "sources": 6
+    },
+    {
+      "id": "photo_plant",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 9840,
+      "totalMs": 10185,
+      "sources": 8
+    },
+    {
+      "id": "photo_food",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 6542,
+      "totalMs": 6713,
+      "sources": 7
+    },
+    {
+      "id": "photo_landmark",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 8002,
+      "totalMs": 8227,
+      "sources": 8
+    },
+    {
+      "id": "photo_error_screenshot",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 6318,
+      "totalMs": 7233,
+      "sources": 8
+    },
+    {
+      "id": "photo_handwritten_note",
+      "category": "photo",
+      "ok": true,
+      "firstTokenMs": 7729,
+      "totalMs": 10334,
+      "sources": 8
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "timestamp": "2026-12-05T05:07:58.856Z",
+  "passed": 21,
+  "failed": 0,
+  "timings": {
+    "dbConnectMs": 7824,
+    "signupMs": 5927,
+    "loginMs": 1233,
+    "dbReadMs": 701,
+    "firstTokMs": 1571,
+    "streamTotalMs": 1806
+  },
+  "checks": [
+    {
+      "section": "Database",
+      "name": "Atlas connected & /health responds",
+      "status": "PASS",
+      "detail": "connectMs=7824"
+    },
+    {
+      "section": "Database",
+      "name": "Unique email index & chats (userId, updatedAt) index exist",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Auth",
+      "name": "Signup trims/lowercases email & hashes password",
+      "status": "PASS",
+      "detail": "5927ms"
+    },
+    {
+      "section": "Auth",
+      "name": "Password stored as bcrypt hash ($2b$12) in MongoDB",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "OTP stored HMAC-hashed in MongoDB (6-digit crypto)",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "Wrong OTP rejected with attempts remaining",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "60s resend cooldown enforced",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "Valid OTP verifies account & issues JWT",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "OTP is strictly single-use",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "OTP",
+      "name": "Expired OTP (>10 min) rejected",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Auth",
+      "name": "Duplicate email returns 409 error",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Auth",
+      "name": "Clear errors for wrong password / missing user / bad input",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Auth",
+      "name": "Valid login returns JWT & user",
+      "status": "PASS",
+      "detail": "1233ms"
+    },
+    {
+      "section": "Auth",
+      "name": "Expired/invalid token cleanly returns 401",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Chat History",
+      "name": "Create, save messages (+sources +partial error status) & read back from MongoDB",
+      "status": "PASS",
+      "detail": "701ms"
+    },
+    {
+      "section": "Chat History",
+      "name": "Rename and Pin chat persist",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Chat History",
+      "name": "Strict per-user isolation (User B gets 404 on GET/PATCH/DELETE)",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Chat History",
+      "name": "Delete hides chat (404) and Restore brings it back",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Streaming",
+      "name": "Fast reply streams cleanly under 2000ms first token",
+      "status": "PASS",
+      "detail": "firstToken=1571ms total=1806ms"
+    },
+    {
+      "section": "Security",
+      "name": "CORS strictly allows Vercel origin & rejects evil origin + Helmet headers active",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "Security",
+      "name": "Zero API keys or DB URIs in client components",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

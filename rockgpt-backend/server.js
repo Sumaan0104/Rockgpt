@@ -112,6 +112,13 @@ app.use(
 app.use(
   compression({
     filter: (req, res) => {
+      if (req.path === "/api/chat" || String(req.originalUrl || "").startsWith("/api/chat")) {
+        return false;
+      }
+      const ct = String(res.getHeader("Content-Type") || "");
+      if (ct.includes("text/event-stream")) {
+        return false;
+      }
       if (req.headers.accept && req.headers.accept.includes("text/event-stream")) {
         return false;
       }
@@ -128,8 +135,8 @@ app.use(
   })
 );
 app.use(cookieParser());
-app.use(express.json({ limit: "2mb" }));
-app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // DDoS / Burst Rate Limiting
 app.use(globalLimiter);

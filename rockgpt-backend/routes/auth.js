@@ -628,6 +628,12 @@ router.post("/verify", authLimiter, async (req, res) => {
         error: "Verification code has expired or is invalid. Please request a new code.",
       });
     }
+    if (otpDoc.createdAt && Date.now() - new Date(otpDoc.createdAt).getTime() > 10 * 60 * 1000) {
+      await OtpVerification.deleteMany({ email: { $in: emailsToMatch }, type: "signup" });
+      return res.status(400).json({
+        error: "Verification code has expired. Please request a new code.",
+      });
+    }
 
     otpDoc.attempts += 1;
 
@@ -1020,6 +1026,12 @@ router.post("/verify-reset", authLimiter, async (req, res) => {
         error: "Reset code has expired or is invalid. Please request a new reset code.",
       });
     }
+    if (otpDoc.createdAt && Date.now() - new Date(otpDoc.createdAt).getTime() > 10 * 60 * 1000) {
+      await OtpVerification.deleteMany({ email: { $in: emailsToMatch }, type: "reset" });
+      return res.status(400).json({
+        error: "Reset code has expired. Please request a new reset code.",
+      });
+    }
 
     const isResetMatch =
       (otpDoc.codeHash && verifyOtpHash(cleanEmail, "reset", cleanCode, otpDoc.codeHash)) ||
@@ -1083,6 +1095,12 @@ router.post("/reset-password", authLimiter, async (req, res) => {
     if (!otpDoc) {
       return res.status(400).json({
         error: "Reset code has expired or is invalid. Please request a new reset code.",
+      });
+    }
+    if (otpDoc.createdAt && Date.now() - new Date(otpDoc.createdAt).getTime() > 10 * 60 * 1000) {
+      await OtpVerification.deleteMany({ email: { $in: emailsToMatch }, type: "reset" });
+      return res.status(400).json({
+        error: "Reset code has expired. Please request a new reset code.",
       });
     }
 

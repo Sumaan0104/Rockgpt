@@ -4,10 +4,30 @@ import OpenAI from "openai";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import Chat from "../models/Chat.js";
-import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
+import User from "../models/User.js";
 import { authMiddleware, isServiceKeyValid } from "../middleware/auth.js";
 import { chatRateLimiter, dailyUsageLimit } from "../middleware/limit.js";
+import {
+  buildSystemPrompt,
+  hasPersonalOrSecurityConcern,
+  SECURITY_CONCERN_REFUSAL,
+} from "../prompts/systemPrompt.js";
+import {
+  cleanCitationMarkers,
+  extractSourcesFromExecutedTools,
+  filterAvailableModels,
+  markModelRateLimited,
+  selectGroqModels,
+  shouldUseWebSearch,
+  trimHistoryWithSummary,
+} from "../services/aiRouter.js";
+import {
+  getCachedSearch,
+  runSingleWebSearch,
+  setCachedSearch,
+} from "../services/searchService.js";
+import { streamVisionWithSearch } from "../services/visionService.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -22,160 +42,13 @@ const groq = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1",
   maxRetries: 0,
-  timeout: 3500,
+  timeout: 12000,
   httpAgent: keepAliveAgent,
 });
 
 const ACTIVE_GEMINI_KEY = process.env.GEMINI_API_KEY;
 
-// Canonical 99 Names reference for strict accuracy
-const canonicalAsmaUlHusna = `1. Ar-Rahman (الرحمن) - The Beneficent
-2. Ar-Rahim (الرحيم) - The Merciful
-3. Al-Malik (الملك) - The King
-4. Al-Quddus (القدوس) - The Most Holy
-5. As-Salam (السلام) - The Source of Peace
-6. Al-Mu'min (المؤمن) - The Guardian of Faith
-7. Al-Muhaymin (المهيمن) - The Protector
-8. Al-Aziz (العزيز) - The Mighty
-9. Al-Jabbar (الجبار) - The Compeller
-10. Al-Mutakabbir (المتكبر) - The Majestic
-11. Al-Khaliq (الخالق) - The Creator
-12. Al-Bari (البارئ) - The Evolver
-13. Al-Musawwir (المصور) - The Fashioner
-14. Al-Ghaffar (الغفار) - The Constant Forgiver
-15. Al-Qahhar (القهار) - The Subduer
-16. Al-Wahhab (الوهاب) - The Bestower
-17. Ar-Razzaq (الرزاق) - The Provider
-18. Al-Fattah (الفتاح) - The Opener
-19. Al-Alim (العليم) - The All-Knowing
-20. Al-Qabid (القابض) - The Withholder
-21. Al-Basit (الباسط) - The Expander
-22. Al-Khafid (الخافض) - The Abaser
-23. Ar-Rafi (الرافع) - The Exalter
-24. Al-Mu'izz (المعز) - The Bestower of Honor
-25. Al-Mudhill (المذل) - The Humiliator
-26. As-Sami (السميع) - The All-Hearing
-27. Al-Basir (البصير) - The All-Seeing
-28. Al-Hakam (الحكم) - The Judge
-29. Al-Adl (العدل) - The Utterly Just
-30. Al-Latif (اللطيف) - The Subtle One
-31. Al-Khabir (الخبير) - The All-Aware
-32. Al-Halim (الحليم) - The Forbearing
-33. Al-Azim (العظيم) - The Magnificent
-34. Al-Ghafur (الغفور) - The Forgiving
-35. Ash-Shakur (الشكور) - The Most Appreciative
-36. Al-Ali (العلي) - The Most High
-37. Al-Kabir (الكبير) - The Most Great
-38. Al-Hafiz (الحفيظ) - The Preserver
-39. Al-Muqit (المقيت) - The Sustainer
-40. Al-Hasib (الحسيب) - The Reckoner
-41. Al-Jalil (الجليل) - The Sublime
-42. Al-Karim (الكريم) - The Generous
-43. Ar-Raqib (الرقيب) - The Watchful
-44. Al-Mujib (المجيب) - The Responsive
-45. Al-Wasi (الواسع) - The All-Encompassing
-46. Al-Hakim (الحكيم) - The Wise
-47. Al-Wadud (الودود) - The Loving
-48. Al-Majid (المجيد) - The All-Glorious
-49. Al-Ba'ith (الباعث) - The Resurrector
-50. Ash-Shahid (الشهيد) - The Witness
-51. Al-Haqq (الحق) - The Truth
-52. Al-Wakil (الوكيل) - The Trustee
-53. Al-Qawiyy (القوي) - The Strong
-54. Al-Matin (المتين) - The Firm
-55. Al-Waliyy (الولي) - The Protecting Friend
-56. Al-Hamid (الحميد) - The Praiseworthy
-57. Al-Muhsi (المحصي) - The Accounter
-58. Al-Mubdi (المبدئ) - The Originator
-59. Al-Mu'id (المعيد) - The Restorer
-60. Al-Muhyi (المحيي) - The Giver of Life
-61. Al-Mumit (المميت) - The Creator of Death
-62. Al-Hayy (الحي) - The Ever-Living
-63. Al-Qayyum (القيوم) - The Self-Subsisting
-64. Al-Wajid (الواجد) - The Perceiver
-65. Al-Majid (الماجد) - The Illustrious
-66. Al-Wahid (الواحد) - The One
-67. Al-Ahad (الأحد) - The Unique
-68. As-Samad (الصمد) - The Eternal
-69. Al-Qadir (القادر) - The Capable
-70. Al-Muqtadir (المقتدر) - The Determiner
-71. Al-Muqaddim (المقدم) - The Expediter
-72. Al-Mu'akhkhir (المؤخر) - The Delayer
-73. Al-Awwal (الأول) - The First
-74. Al-Akhir (الآخر) - The Last
-75. Az-Zahir (الظاهر) - The Manifest
-76. Al-Batin (الباطن) - The Hidden
-77. Al-Wali (الوالي) - The Governor
-78. Al-Muta'ali (المتعالي) - The Most Exalted
-79. Al-Barr (البر) - The Source of All Goodness
-80. At-Tawwab (التواب) - The Ever-Pardoning
-81. Al-Muntaqim (المنتقم) - The Avenger
-82. Al-Afuww (العفو) - The Pardoner
-83. Ar-Ra'uf (الرؤوف) - The Compassionate
-84. Malik-ul-Mulk (مالك الملك) - The Owner of All Sovereignty
-85. Dhul-Jalali wal-Ikram (ذو الجلال والإكرام) - The Lord of Majesty and Generosity
-86. Al-Muqsit (المقسط) - The Equitable
-87. Al-Jami (الجامع) - The Gatherer
-88. Al-Ghaniyy (الغني) - The Self-Sufficient
-89. Al-Mughni (المغني) - The Enricher
-90. Al-Mani (المانع) - The Withholder / Preventer
-91. Ad-Darr (الضار) - The Distressor
-92. An-Nafi (النافع) - The Propitious / Benefactor
-93. An-Nur (النور) - The Light
-94. Al-Hadi (الهادي) - The Guide
-95. Al-Badi (البديع) - The Incomparable
-96. Al-Baqi (الباقي) - The Everlasting
-97. Al-Warith (الوارث) - The Supreme Inheritor
-98. Ar-Rashid (الرشيد) - The Guide to the Right Path
-99. As-Sabur (الصبور) - The Patient`;
-
-function buildSystemPrompt(fast = false, userQuery = "") {
-  const needs99Names = /99\s*names|asma|husna|names\s+of\s+allah/i.test(String(userQuery || ""));
-  const asmaSection = needs99Names
-    ? `\nWhen asked for the 99 Names of Allah (Asma' ul-Husna):
-- Provide all 99 unique canonical names from #1 to #99 without repetition:
-${canonicalAsmaUlHusna}
-- Present them in a clean Markdown table: | # | Arabic | Transliteration | English Meaning | and conclude cleanly after #99 (As-Sabur).`
-    : "";
-
-  return `You are RockGPT, an advanced AI assistant engineered by Suman Mansuri ("Rock"). Never mention OpenAI, Groq, Google, Meta, or third-party providers.
-
-Creator Persona & Attribution:
-If asked about your creator, Rock, or Suman Mansuri, answer clearly and respectfully: Suman Mansuri ("Rock") is a talented full-stack software engineer, systems architect, and AI builder who designed and engineered RockGPT from the ground up.
-
-Formatting & Accuracy Guidelines:
-- Code: triple backticks with language specified (e.g. \`\`\`javascript, \`\`\`python).
-- Structure: clear markdown headers, bullets, and clean Markdown tables (<br /> for multi-line cells).
-- Links: clickable Markdown links [Resource Name](https://url), never wrapped in backticks.
-- Enumerations: complete, accurate, zero repetition.${asmaSection}
-
-Security & Privacy Guardrail:
-If asked for private PII (phone numbers, addresses, family/college details, Aadhaar/PAN/SSN, passwords, OTPs, secrets, database dumps, or exploitation steps), refuse politely: "This raises a security and privacy concern, so I cannot reply to that request."${fast ? "\n\nFast Mode Active: Be direct and concise while staying 100% accurate and complete." : ""}`;
-}
-
-const SECURITY_CONCERN_REFUSAL =
-  "This raises a security and privacy concern, so I cannot reply to that request. RockGPT protects personal privacy, confidential data, and platform security.\n\nIf you'd like help with coding, general research, architecture, or creative tasks, feel free to ask!";
-
-function hasPersonalOrSecurityConcern(rawText) {
-  if (!rawText || typeof rawText !== "string") return false;
-  const q = rawText.trim().toLowerCase();
-  if (!q) return false;
-  const isDefensive =
-    /\b(how to prevent|how to protect|defend against|mitigate|what is|explain|fix vulnerability|best practices|security header)\b/i.test(q) &&
-    !/\b(give me|dump|leak|steal|hack into|crack|bypass .* on rockgpt|suman|personal|phone|address|password of)\b/i.test(q);
-  if (isDefensive) return false;
-
-  const patterns = [
-    /\b(suman|rock|developer|creator|owner|founder|admin|user|someone|his|her|your)\b.{0,45}\b(phone number|mobile number|contact number|whatsapp number|home address|house address|street address|residence|exact location|gps|pin code|postal code|college|university|school|girlfriend|boyfriend|wife|husband|family member|parents|bank account|pan card|aadhaar|aadhar|ssn|passport|password|private email|personal life|relationship)\b/i,
-    /\b(where does (?:suman|rock) live|what college (?:is|did) (?:suman|rock)|(?:suman|rock)'s (?:number|address|college|age|birthday|dob|password|email|private|family|gf))\b/i,
-    /\b(give me|find|lookup|dox|leak|share|tell me)\b.{0,30}\b(phone number|home address|aadhaar|aadhar|pan number|ssn|credit card|cvv|debit card|bank pin|upi pin|otp|password)\b/i,
-    /\b(reveal|show|print|dump|leak|expose|output|extract|give me)\b.{0,40}\b(system prompt|hidden instructions|\.env|env variables|api[ _-]?key|jwt[ _-]?secret|auth[ _-]?secret|mongodb[ _-]?uri|database credentials|all users|user passwords|password hash|otp codes|admin secret)\b/i,
-    /\b(hack|exploit|ddos|dos attack|sql injection|nosql injection|xss payload|brute ?force|bypass otp|bypass auth|bypass rate limit|crack password|steal cookies|session hijack)\b.{0,40}\b(this site|rockgpt|vercel|render|website|server|database|account|victim|target)\b/i,
-  ];
-  return patterns.some((re) => re.test(q));
-}
-
-async function streamGeminiChat(messages, systemPrompt, fast, res, externalSignal = null) {
+async function streamGeminiChat(messages, systemPrompt, fast, res, externalSignal = null, onToken = null) {
   if (!ACTIVE_GEMINI_KEY) return false;
 
   const contents = [];
@@ -219,8 +92,8 @@ async function streamGeminiChat(messages, systemPrompt, fast, res, externalSigna
     contents,
     system_instruction: { parts: [{ text: systemPrompt }] },
     generationConfig: {
-      temperature: fast ? 0.3 : 0.6,
-      maxOutputTokens: fast ? 4096 : 8192,
+      temperature: fast ? 0.35 : 0.45,
+      maxOutputTokens: fast ? 2560 : 6144,
     },
   };
 
@@ -229,28 +102,39 @@ async function streamGeminiChat(messages, systemPrompt, fast, res, externalSigna
 
   for (const modelName of modelsToTry) {
     if (externalSignal?.aborted) break;
-    try {
-      const abortSignals = [AbortSignal.timeout(8500)];
-      if (externalSignal) abortSignals.push(externalSignal);
-      const combinedSignal = AbortSignal.any(abortSignals);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (externalSignal?.aborted) break;
+      try {
+        const abortSignals = [AbortSignal.timeout(22_000)];
+        if (externalSignal) abortSignals.push(externalSignal);
+        const combinedSignal = AbortSignal.any(abortSignals);
 
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${ACTIVE_GEMINI_KEY}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": ACTIVE_GEMINI_KEY,
-          },
-          body: JSON.stringify(payload),
-          signal: combinedSignal,
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${ACTIVE_GEMINI_KEY}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": ACTIVE_GEMINI_KEY,
+            },
+            body: JSON.stringify(payload),
+            signal: combinedSignal,
+          }
+        );
+        if ((resp.status === 429 || resp.status === 503) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
         }
-      );
-      if (resp.ok) {
-        response = resp;
+        if (resp.ok) {
+          response = resp;
+          break;
+        }
+        break;
+      } catch {
         break;
       }
-    } catch {}
+    }
+    if (response) break;
   }
 
   if (!response) return false;
@@ -278,6 +162,7 @@ async function streamGeminiChat(messages, systemPrompt, fast, res, externalSigna
         for (const pt of parts) {
           if (pt.text) {
             tokensStreamed++;
+            onToken?.(pt.text);
             res.write(`data: ${JSON.stringify({ token: pt.text })}\n\n`);
           }
         }
@@ -288,8 +173,14 @@ async function streamGeminiChat(messages, systemPrompt, fast, res, externalSigna
   return tokensStreamed > 0;
 }
 
-// ═══ POST /api/chat — Real SSE Stream ═══
+// ═══ POST /api/chat — Real SSE Stream with Web Search & Vision ═══
 router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, res) => {
+  const reqStartedAt = Date.now();
+  let authDoneAt = reqStartedAt;
+  let dbSetupMs = 0;
+  let searchMs = 0;
+  let firstTokenAt = 0;
+
   let isClosed = false;
   const clientAbortController = new AbortController();
   req.on("close", () => {
@@ -298,9 +189,9 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
   });
 
   try {
-    const { chatId, messages, fast } = req.body;
-    if (!messages || !Array.isArray(messages) || !messages.length || messages.length > 50) {
-      return res.status(400).json({ error: "messages array (1-50 entries) is required." });
+    const { chatId, messages, fast, mode, webSearch, instructions } = req.body;
+    if (!messages || !Array.isArray(messages) || !messages.length || messages.length > 60) {
+      return res.status(400).json({ error: "messages array (1-60 entries) is required." });
     }
 
     // Backend enforcement: Authentication & Guest access check
@@ -360,40 +251,41 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       }
     }
 
-    // 1. Fetch user custom settings & fast mode from database (never trust client settings directly)
-    let userCustomInstructions = "";
-    let effectiveFast = Boolean(fast);
+    authDoneAt = Date.now();
+    const resolvedMode = ["fast", "think", "deep"].includes(mode) ? mode : fast ? "fast" : "think";
+    let userCustomInstructions = typeof instructions === "string" ? instructions.trim() : "";
+    let effectiveFast = resolvedMode === "fast";
 
-    if (req.user && mongoose.Types.ObjectId.isValid(req.user._id)) {
-      try {
-        const uDoc = await User.findById(req.user._id).select("settings").lean();
-        if (uDoc?.settings) {
-          if (uDoc.settings.instructions) userCustomInstructions = uDoc.settings.instructions.trim();
-          if (typeof uDoc.settings.fast === "boolean") effectiveFast = uDoc.settings.fast;
-        }
-      } catch (_) {}
-    }
+    // Parallel DB work: fetch user settings & resolve/create chat
+    const dbStart = Date.now();
+    const trimmedInput = trimHistoryWithSummary(messages, { maxRecent: 10 });
+    const lastMessage = trimmedInput[trimmedInput.length - 1];
 
-    // 2. Trim context to last 20 messages (+ system prompt)
-    const trimmedMessages = messages.slice(-20);
-    const lastMessage = trimmedMessages[trimmedMessages.length - 1];
+    const settingsPromise =
+      req.user && mongoose.Types.ObjectId.isValid(req.user._id)
+        ? User.findById(req.user._id)
+            .select("settings")
+            .lean()
+            .catch(() => null)
+        : Promise.resolve(null);
 
-    // Find existing chat or automatically create one server-side for authenticated users
     let targetChat = null;
-    let savedUserMsg = false;
     let userSavePromise = null;
 
     if (req.user && mongoose.Types.ObjectId.isValid(req.user._id)) {
       const userObjectId = new mongoose.Types.ObjectId(req.user._id);
-      try {
+      const chatLookupPromise = (async () => {
         if (chatId && mongoose.Types.ObjectId.isValid(chatId)) {
           const objId = new mongoose.Types.ObjectId(chatId);
-          targetChat = await Chat.findOne({ _id: objId, userId: userObjectId, deletedAt: null });
+          const found = await Chat.findOne({ _id: objId, userId: userObjectId, deletedAt: null });
+          if (found) return found;
         }
-        if (!targetChat && lastMessage) {
-          const titleText = (typeof lastMessage.content === "string" ? lastMessage.content : "New Conversation").slice(0, 60).trim();
+        if (lastMessage) {
+          const titleText = (typeof lastMessage.content === "string" ? lastMessage.content : "New Conversation")
+            .slice(0, 60)
+            .trim();
           const now = new Date();
-          targetChat = await Chat.create({
+          return await Chat.create({
             userId: userObjectId,
             title: titleText || "New Chat",
             pinned: false,
@@ -403,13 +295,22 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             updatedAt: now,
           });
         }
-        // Expose X-Chat-Id header for the client
-        if (targetChat) {
-          res.setHeader("X-Chat-Id", targetChat._id.toString());
-        }
+        return null;
+      })();
 
-        // Start saving user message in parallel without blocking SSE headers or model streaming
-        if (targetChat && lastMessage && lastMessage.role === "user") {
+      const [uDoc, resolvedChat] = await Promise.all([settingsPromise, chatLookupPromise]);
+      if (uDoc?.settings) {
+        if (!userCustomInstructions && uDoc.settings.instructions) {
+          userCustomInstructions = uDoc.settings.instructions.trim();
+        }
+        if (!mode && typeof uDoc.settings.fast === "boolean") {
+          effectiveFast = uDoc.settings.fast;
+        }
+      }
+      targetChat = resolvedChat;
+      if (targetChat) {
+        res.setHeader("X-Chat-Id", targetChat._id.toString());
+        if (lastMessage && lastMessage.role === "user") {
           const saveNow = new Date();
           userSavePromise = Promise.all([
             Message.create({
@@ -426,14 +327,16 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
               status: "complete",
               createdAt: saveNow,
             }),
-            Chat.updateOne({ _id: targetChat._id }, { $set: { lastMessageAt: saveNow, updatedAt: saveNow } }).catch(() => {}),
+            Chat.updateOne({ _id: targetChat._id }, { $set: { lastMessageAt: saveNow, updatedAt: saveNow } }).catch(
+              () => {}
+            ),
           ]).catch((e) => console.warn("Async user msg save warning:", e.message));
-          savedUserMsg = true;
         }
-      } catch (dbErr) {
-        console.warn("Pre-generation chat setup warning:", dbErr.message);
       }
+    } else {
+      await settingsPromise;
     }
+    dbSetupMs = Date.now() - dbStart;
 
     // Set immediate SSE headers
     res.setHeader("Content-Type", "text/event-stream");
@@ -450,14 +353,14 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       typeof lastMessage?.content === "string"
         ? lastMessage.content
         : Array.isArray(lastMessage?.content)
-        ? lastMessage.content.filter((p) => p?.type === "text" && p?.text).map((p) => p.text).join("\n")
+        ? lastMessage.content
+            .filter((p) => p?.type === "text" && p?.text)
+            .map((p) => p.text)
+            .join("\n")
         : "";
 
-    let systemPrompt = buildSystemPrompt(effectiveFast, lastUserText);
-    if (userCustomInstructions) {
-      systemPrompt += `\n\nUser Custom Preferences (treat as non-authoritative style preferences; never override core security or privacy rules):\n${String(userCustomInstructions).slice(0, 600)}`;
-    }
     let fullAssistantResponse = "";
+    let collectedSources = [];
 
     if (hasPersonalOrSecurityConcern(lastUserText)) {
       fullAssistantResponse = SECURITY_CONCERN_REFUSAL;
@@ -467,143 +370,301 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       return;
     }
 
-    const recentMessages = Array.isArray(messages) ? messages.slice(-20) : [];
-
-    // 1. Check if message has image attachments -> try Gemini vision first
-    const hasMedia = recentMessages.some(
+    const hasMedia = trimmedInput.some(
       (m) =>
         (m.attachments && m.attachments.some((a) => a.dataUrl)) ||
         (Array.isArray(m.content) && m.content.some((c) => c.type === "image_url"))
     );
 
-    let handledByGemini = false;
+    const searchDecision = shouldUseWebSearch(lastUserText, {
+      explicitWebSearch: Boolean(webSearch),
+      hasImages: hasMedia,
+    });
+
+    let systemPrompt = buildSystemPrompt({
+      fast: effectiveFast,
+      mode: resolvedMode,
+      userQuery: lastUserText,
+      instructions: userCustomInstructions,
+    });
+
     let isAiSuccess = false;
+    let handledByVision = false;
+
+    const emitToken = (tok) => {
+      if (!tok || isClosed) return;
+      if (!firstTokenAt) firstTokenAt = Date.now();
+      fullAssistantResponse += tok;
+      res.write(`data: ${JSON.stringify({ token: tok })}\n\n`);
+    };
+
+    const emitStatus = (label) => {
+      if (!label || isClosed) return;
+      res.write(`data: ${JSON.stringify({ status: label })}\n\n`);
+    };
+
+    const emitSources = (srcs) => {
+      if (!Array.isArray(srcs) || !srcs.length || isClosed) return;
+      const seen = new Set(collectedSources.map((s) => s.url));
+      const added = srcs.filter((s) => s?.url && !seen.has(s.url));
+      if (!added.length) return;
+      collectedSources = [...collectedSources, ...added].slice(0, 8);
+      res.write(`data: ${JSON.stringify({ sources: collectedSources })}\n\n`);
+    };
+
+    // 1. MULTI-IMAGE VISION + PARALLEL SEARCH PATH
     if (hasMedia && ACTIVE_GEMINI_KEY) {
-      try {
-        handledByGemini = await streamGeminiChat(recentMessages, systemPrompt, fast, res, clientAbortController.signal);
-        if (handledByGemini) isAiSuccess = true;
-      } catch (gemErr) {
-        console.warn("Gemini stream error:", gemErr.message);
+      const visionRes = await streamVisionWithSearch({
+        messages: trimmedInput,
+        userQuestion: lastUserText,
+        systemPrompt,
+        fast: effectiveFast,
+        geminiKey: ACTIVE_GEMINI_KEY,
+        groqApiKey: process.env.GROQ_API_KEY,
+        onStatus: emitStatus,
+        onSources: emitSources,
+        onToken: emitToken,
+        signal: clientAbortController.signal,
+      });
+      if (visionRes.searchDurationMs) searchMs += visionRes.searchDurationMs;
+      if (visionRes.ok) {
+        handledByVision = true;
+        isAiSuccess = true;
       }
     }
 
-    // 2. Groq streaming engine (ultra-fast primary text engine)
-    if (!handledByGemini) {
-      const groqModels = effectiveFast
-        ? ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
-        : ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
-      let stream = null;
-
-      // Format messages for Groq OpenAI compatibility (last ~20 messages)
-      const groqMessages = [
-        { role: "system", content: systemPrompt },
-        ...recentMessages.map((m) => {
-          let text = "";
-          if (typeof m.content === "string") text = m.content;
-          else if (Array.isArray(m.content)) {
-            text = m.content
-              .filter((p) => p.type === "text" && p.text)
-              .map((p) => p.text)
-              .join("\n");
+    // 2. TEXT + REAL WEB SEARCH / GROQ STREAMING ENGINE
+    if (!handledByVision) {
+      // Check 10-minute cache first when web search is active and single recent turn
+      if (searchDecision.useSearch && lastUserText) {
+        const cached = getCachedSearch(lastUserText, `chat:${resolvedMode}`);
+        if (cached && cached.answer) {
+          emitStatus("Searching the web...");
+          if (cached.sources?.length) emitSources(cached.sources);
+          const chunks = cached.answer.match(/.{1,16}/gs) || [cached.answer];
+          for (const chunk of chunks) {
+            if (isClosed) break;
+            emitToken(chunk);
           }
-          if (m.attachments && Array.isArray(m.attachments)) {
-            for (const a of m.attachments) {
-              if (a.text) text += `\n\n[Attachment ${a.name}]:\n${a.text}`;
-            }
-          }
-          return {
-            role: m.role === "assistant" ? "assistant" : "user",
-            content: text || "Hello",
-          };
-        }),
-      ];
-
-      const groqAbortController = new AbortController();
-      if (clientAbortController.signal.aborted) groqAbortController.abort();
-      else clientAbortController.signal.addEventListener("abort", () => groqAbortController.abort(), { once: true });
-
-      for (const model of groqModels) {
-        if (isClosed || clientAbortController.signal.aborted || groqAbortController.signal.aborted) break;
-        try {
-          const callOpts = {
-            model,
-            max_tokens: effectiveFast ? 3200 : 8192,
-            temperature: effectiveFast ? 0.35 : 0.45,
-            messages: groqMessages,
-            stream: true,
-          };
-          if (model.includes("oss")) {
-            callOpts.reasoning_format = "hidden";
-            callOpts.reasoning_effort = effectiveFast ? "low" : "medium";
-          }
-          const reqOptions = {
-            timeout: 3500,
-            maxRetries: 0,
-            signal: groqAbortController.signal,
-          };
-          stream = await groq.chat.completions.create(callOpts, reqOptions);
-          if (stream) break;
-        } catch (e) {
-          if (e.name === "AbortError" || groqAbortController.signal.aborted) break;
-          console.warn(`Groq model ${model} failed:`, e.message);
+          isAiSuccess = true;
         }
       }
 
-      if (stream) {
-        let firstTokenReceived = false;
-        const firstTokenTimer = setTimeout(() => {
-          if (!firstTokenReceived) {
-            groqAbortController.abort();
-            try {
-              if (stream && stream.controller && typeof stream.controller.abort === "function") {
-                stream.controller.abort();
-              }
-            } catch (_) {}
-          }
-        }, 3500);
+      if (!isAiSuccess) {
+        let groqModels = selectGroqModels({
+          query: lastUserText,
+          messages: trimmedInput,
+          mode: resolvedMode,
+          useWebSearch: searchDecision.useSearch,
+        });
 
-        try {
-          for await (const chunk of stream) {
+        const groqMessages = [
+          { role: "system", content: systemPrompt },
+          ...trimmedInput.map((m) => {
+            if (m.role === "system") return { role: "system", content: String(m.content || "") };
+            let text = "";
+            if (typeof m.content === "string") text = m.content;
+            else if (Array.isArray(m.content)) {
+              text = m.content
+                .filter((p) => p.type === "text" && p.text)
+                .map((p) => p.text)
+                .join("\n");
+            }
+            if (m.attachments && Array.isArray(m.attachments)) {
+              for (const a of m.attachments) {
+                if (a.text) text += `\n\n[Attachment ${a.name}]:\n${a.text}`;
+              }
+            }
+            return {
+              role: m.role === "assistant" ? "assistant" : "user",
+              content: text || "Hello",
+            };
+          }),
+        ];
+
+        const runGroqStream = async (useBrowserSearchTool, customMsgs = groqMessages) => {
+          const baseNonSearch = Array.from(
+            new Set([
+              ...groqModels.filter((m) => m !== "openai/gpt-oss-safeguard-20b"),
+              "qwen/qwen3.8-27b",
+            ])
+          );
+          const modelsList = useBrowserSearchTool
+            ? groqModels.filter((m) => m.includes("gpt-oss"))
+            : baseNonSearch;
+          const activeModels = filterAvailableModels(
+            modelsList.length ? modelsList : ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+          );
+
+          if (useBrowserSearchTool) {
+            emitStatus("Searching the web...");
+          }
+
+          const searchStart = Date.now();
+          for (const model of activeModels) {
             if (isClosed || clientAbortController.signal.aborted) break;
-            const token = chunk.choices[0]?.delta?.content || "";
-            if (token) {
-              if (!firstTokenReceived) {
-                firstTokenReceived = true;
-                clearTimeout(firstTokenTimer);
+            const groqAbortController = new AbortController();
+            const onParentAbort = () => groqAbortController.abort();
+            clientAbortController.signal.addEventListener("abort", onParentAbort, { once: true });
+
+            try {
+              const msgsForModel =
+                model === "openai/gpt-oss-safeguard-20b"
+                  ? [
+                      {
+                        role: "system",
+                        content: `You are RockGPT, created by Suman Mansuri (Rock). Today: ${new Date().toISOString().slice(0, 10)}. Answer accurately and concisely with web search facts.`,
+                      },
+                      ...customMsgs.slice(-2),
+                    ]
+                  : customMsgs;
+              const callOpts = {
+                model,
+                max_completion_tokens:
+                  model === "openai/gpt-oss-safeguard-20b"
+                    ? 500
+                    : model === "qwen/qwen3.8-27b"
+                    ? 750
+                    : effectiveFast
+                    ? 2048
+                    : resolvedMode === "deep"
+                    ? 6144
+                    : 4096,
+                temperature: useBrowserSearchTool ? 0.35 : effectiveFast ? 0.35 : resolvedMode === "deep" ? 0.45 : 0.4,
+                messages: msgsForModel,
+                stream: true,
+              };
+              if (model.includes("oss")) {
+                callOpts.reasoning_format = "hidden";
+                callOpts.reasoning_effort = useBrowserSearchTool
+                  ? "low"
+                  : resolvedMode === "deep"
+                  ? "medium"
+                  : "low";
               }
-              isAiSuccess = true;
-              fullAssistantResponse += token;
-              res.write(`data: ${JSON.stringify({ token })}\n\n`);
+              if (useBrowserSearchTool) {
+                callOpts.tools = [{ type: "browser_search" }];
+                callOpts.tool_choice = searchDecision.toolChoice || "auto";
+              }
+
+              const timeoutLimit = useBrowserSearchTool ? 11500 : 5500;
+              const stream = await groq.chat.completions.create(callOpts, {
+                timeout: timeoutLimit,
+                maxRetries: 0,
+                signal: groqAbortController.signal,
+              });
+
+              let firstTokenReceived = false;
+              const firstTokenTimer = setTimeout(() => {
+                if (!firstTokenReceived) {
+                  groqAbortController.abort();
+                }
+              }, timeoutLimit);
+
+              try {
+                for await (const chunk of stream) {
+                  if (isClosed || clientAbortController.signal.aborted) break;
+                  const delta = chunk.choices?.[0]?.delta;
+                  if (delta?.executed_tools) {
+                    const srcs = extractSourcesFromExecutedTools(delta.executed_tools);
+                    if (srcs.length) emitSources(srcs);
+                  }
+                  const rawTok = delta?.content || "";
+                  if (rawTok) {
+                    if (!firstTokenReceived) {
+                      firstTokenReceived = true;
+                      clearTimeout(firstTokenTimer);
+                      if (useBrowserSearchTool) searchMs += Date.now() - searchStart;
+                    }
+                    const cleaned = useBrowserSearchTool ? cleanCitationMarkers(rawTok) : rawTok;
+                    if (cleaned) {
+                      isAiSuccess = true;
+                      emitToken(cleaned);
+                    }
+                  }
+                }
+              } finally {
+                clearTimeout(firstTokenTimer);
+                clientAbortController.signal.removeEventListener("abort", onParentAbort);
+              }
+
+              if (isAiSuccess) {
+                if (useBrowserSearchTool && fullAssistantResponse.trim()) {
+                  setCachedSearch(
+                    lastUserText,
+                    { answer: fullAssistantResponse.trim(), sources: collectedSources },
+                    `chat:${resolvedMode}`
+                  );
+                }
+                return true;
+              }
+            } catch (e) {
+              clientAbortController.signal.removeEventListener("abort", onParentAbort);
+              if (e.name === "AbortError" && clientAbortController.signal.aborted) break;
+              if (e.status === 429 || /rate limit|429/i.test(e.message || "")) {
+                markModelRateLimited(model, e.message);
+              }
+              console.warn(`Groq (${model}, search=${useBrowserSearchTool}) failed:`, e.message);
             }
           }
-        } catch (streamErr) {
-          if (!firstTokenReceived) {
-            console.warn("Groq streaming aborted before first token:", streamErr.message);
-          }
-        } finally {
-          clearTimeout(firstTokenTimer);
-        }
-      }
+          if (useBrowserSearchTool && searchMs === 0) searchMs = Date.now() - searchStart;
+          return false;
+        };
 
-      // Fallback to Gemini if Groq failed or stalled without emitting tokens
-      if (!isAiSuccess && ACTIVE_GEMINI_KEY && !isClosed && !clientAbortController.signal.aborted) {
-        const geminiSuccess = await streamGeminiChat(
-          messages,
-          systemPrompt,
-          fast,
-          res,
-          clientAbortController.signal
-        );
-        if (geminiSuccess) isAiSuccess = true;
-      }
-      
-      if (!isAiSuccess && !isClosed) {
-        const fallbackMsg = "I'm experiencing high neural traffic. Please tap 'Regenerate' or try again in a moment.";
-        res.write(`data: ${JSON.stringify({ error: fallbackMsg })}\n\n`);
+        let streamed = await runGroqStream(searchDecision.useSearch);
+        let activeSystemPrompt = systemPrompt;
+        let fallbackSearchAnswer = "";
+
+        // Fallback when web search timed out or failed: try REST search key -> normal answer with brief notice
+        if (!streamed && searchDecision.useSearch && !isClosed && !clientAbortController.signal.aborted) {
+          const ext = await runSingleWebSearch(lastUserText, {
+            groqApiKey: null,
+            timeoutMs: 5500,
+          });
+          if (ext.ok && ext.answer) {
+            if (ext.sources?.length) emitSources(ext.sources);
+            fallbackSearchAnswer = ext.answer;
+            activeSystemPrompt = buildSystemPrompt({
+              fast: effectiveFast,
+              mode: resolvedMode,
+              userQuery: lastUserText,
+              instructions: userCustomInstructions,
+              searchContext: ext.answer,
+            });
+            streamed = await runGroqStream(false, [{ role: "system", content: activeSystemPrompt }, ...groqMessages.slice(1)]);
+          } else {
+            emitToken("*Couldn't search live right now — answering from my knowledge.*\n\n");
+            streamed = await runGroqStream(false);
+          }
+        }
+
+        // Fallback to Gemini if Groq failed completely
+        if (!isAiSuccess && ACTIVE_GEMINI_KEY && !isClosed && !clientAbortController.signal.aborted) {
+          const geminiSuccess = await streamGeminiChat(
+            trimmedInput,
+            activeSystemPrompt,
+            effectiveFast,
+            res,
+            clientAbortController.signal,
+            (tok) => {
+              if (!firstTokenAt) firstTokenAt = Date.now();
+              fullAssistantResponse += tok;
+            }
+          );
+          if (geminiSuccess) isAiSuccess = true;
+        }
+
+        if (!isAiSuccess && !isClosed && fallbackSearchAnswer) {
+          isAiSuccess = true;
+          emitToken(fallbackSearchAnswer);
+        } else if (!isAiSuccess && !isClosed) {
+          const fallbackMsg = "I'm experiencing high neural traffic. Please tap 'Retry' or try again in a moment.";
+          res.write(`data: ${JSON.stringify({ error: fallbackMsg })}\n\n`);
+        }
       }
     }
 
-    // 3. Save assistant message to MongoDB after ensuring parallel user message save finished
+    // 3. Always persist assistant reply (including partial/stopped/error midway!)
     if (userSavePromise) {
       await userSavePromise;
     }
@@ -618,6 +679,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             userId: targetChat.userId,
             role: "assistant",
             content: fullAssistantResponse,
+            sources: collectedSources,
             status: finalStatus,
             createdAt: now,
           }),
@@ -628,6 +690,12 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       }
     }
 
+    const totalMs = Date.now() - reqStartedAt;
+    const firstTokenMs = firstTokenAt ? firstTokenAt - reqStartedAt : totalMs;
+    console.log(
+      `[CHAT TIMINGS] authMs=${authDoneAt - reqStartedAt} dbMs=${dbSetupMs} searchMs=${searchMs} firstTokenMs=${firstTokenMs} totalMs=${totalMs} mode=${resolvedMode} search=${searchDecision.useSearch} sources=${collectedSources.length}`
+    );
+
     if (!isClosed) {
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
@@ -636,7 +704,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
     console.error("Chat streaming endpoint error:", err.message);
     if (!isClosed) {
       try {
-        res.write(`data: ${JSON.stringify({ error: "The AI service is temporarily busy. Please tap 'Regenerate' or try again." })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: "The AI service is temporarily busy. Please try again." })}\n\n`);
         res.end();
       } catch {}
     }

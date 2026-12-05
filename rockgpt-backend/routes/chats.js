@@ -270,6 +270,7 @@ router.get("/:id", requireAuth, async (req, res) => {
           content: typeof m.content === "string" ? m.content : (m.content ? JSON.stringify(m.content) : ""),
           image: firstImg || undefined,
           attachments: atts,
+          sources: Array.isArray(m.sources) ? m.sources : [],
           feedback: m.feedback || null,
           status: m.status || "complete",
           createdAt: m.createdAt || chat.createdAt,
@@ -531,7 +532,7 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
   try {
     const userId = req.user._id;
     const chatId = req.params.id;
-    const { role = "user", content = "", image, attachments } = req.body;
+    const { role = "user", content = "", image, attachments, sources, status } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(chatId)) {
       return res.status(404).json({ error: "Chat not found." });
@@ -584,6 +585,8 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
       role: role === "assistant" || role === "bot" ? "assistant" : "user",
       content: typeof content === "string" ? content : (content ? JSON.stringify(content) : ""),
       attachments: atts,
+      sources: Array.isArray(sources) ? sources.slice(0, 10) : [],
+      status: ["complete", "stopped", "error"].includes(status) ? status : "complete",
       createdAt: now,
     });
 
@@ -594,6 +597,8 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
       content: msgDoc.content,
       image: atts[0]?.url || undefined,
       attachments: atts,
+      sources: msgDoc.sources || [],
+      status: msgDoc.status,
       createdAt: msgDoc.createdAt,
     });
   } catch (err) {

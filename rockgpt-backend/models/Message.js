@@ -43,6 +43,13 @@ const messageSchema = new mongoose.Schema(
       enum: ["up", "down", null],
       default: null,
     },
+    sources: [
+      {
+        title: { type: String, default: "" },
+        url: { type: String, default: "" },
+        domain: { type: String, default: "" },
+      },
+    ],
     status: {
       type: String,
       enum: ["complete", "stopped", "error"],

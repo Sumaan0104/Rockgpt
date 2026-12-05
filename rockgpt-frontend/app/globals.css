@@ -3296,3 +3296,184 @@ html[data-size="l"] { --fs: 18px; }
   line-height: 1.65;
   color: var(--sub);
 }
+
+/* ============================================================
+   PLUS MENU POPOVER, WEB SEARCH TOGGLE, SOURCE CHIPS & RETRY
+   ============================================================ */
+.plus-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plus-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: rise 0.16s var(--out) both;
+}
+
+[data-theme="light"] .plus-menu {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+
+.plus-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.plus-item:hover {
+  background: var(--hi2);
+}
+
+.plus-item.active {
+  background: color-mix(in srgb, var(--hi2) 85%, rgba(56, 189, 248, 0.25));
+}
+
+.plus-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.plus-item svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus-check {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--inv);
+  color: var(--invt);
+}
+
+.ws-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--hi2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ws-badge:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.ws-badge svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.sources-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--hi);
+  color: var(--sub);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.2;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.source-chip:hover {
+  background: var(--hi2);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+}
+
+[data-theme="light"] .source-chip:hover {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.source-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.source-chip-domain {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--hi2);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.retry-btn:hover {
+  background: var(--inv);
+  color: var(--invt);
+}
+

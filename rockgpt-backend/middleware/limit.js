@@ -1,4 +1,5 @@
 import rateLimit from "express-rate-limit";
+import mongoose from "mongoose";
 import Usage from "../models/Usage.js";
 import { isServiceKeyValid } from "./auth.js";
 
@@ -87,6 +88,9 @@ export async function dailyUsageLimit(req, res, next) {
     // SEC-05: Strict IP rate-limiting for guests via Express trusted proxy
     const clientKey = user ? `user_${user._id}` : `ip_${req.ip || "unknown"}`;
     const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
+
+    // Skip DB write if Atlas isn't connected so chat requests never stall on 10s Mongoose buffer timeouts
+    if (mongoose.connection.readyState !== 1) return next();
 
     const maxAllowed = user ? 500 : 100; // Generous 500 messages for registered free users, 100 for guests
 

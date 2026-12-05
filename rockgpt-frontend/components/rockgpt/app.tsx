@@ -1,7 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, memo } from "react";
 import { renderMarkdown } from "@/lib/markdown";
+
+const MemoMarkdown = memo(function MemoMarkdown({
+  content,
+  isStreaming,
+}: {
+  content: string;
+  isStreaming: boolean;
+}) {
+  return (
+    <div
+      dangerouslySetInnerHTML={{
+        __html: renderMarkdown(content, isStreaming),
+      }}
+    />
+  );
+});
 
 type AiMode = "fast" | "think" | "deep";
 
@@ -41,6 +57,8 @@ type MessageItem = {
   image?: string;
   attachments?: { name?: string; type?: string; url?: string; dataUrl?: string; text?: string }[];
   files?: { name: string; type: string; url?: string; dataUrl?: string; text?: string }[];
+  sources?: { title: string; url: string; domain: string }[];
+  isError?: boolean;
   feedback?: "up" | "down" | null;
   fb?: "up" | "dn" | null;
   createdAt?: string;
@@ -204,15 +222,17 @@ function ThinkingIndicator({
   hasImage,
   isImageGen,
   aiMode = "fast",
+  statusLabel,
 }: {
   hasImage?: boolean;
   isImageGen?: boolean;
   aiMode?: AiMode;
+  statusLabel?: string | null;
 }) {
   const [stageIdx, setStageIdx] = useState(0);
 
   const stages = hasImage
-    ? ["Thinking...", "Inspecting image...", "Working...", "Analyzing details..."]
+    ? ["Inspecting image...", "Working...", "Analyzing details..."]
     : isImageGen
     ? ["Thinking...", "Imagining visual...", "Working...", "Rendering artwork..."]
     : aiMode === "fast"
@@ -229,7 +249,7 @@ function ThinkingIndicator({
     return () => clearInterval(id);
   }, [hasImage, isImageGen, aiMode, stages.length]);
 
-  const label = stages[stageIdx % stages.length];
+  const label = statusLabel?.trim() || stages[stageIdx % stages.length];
 
   return (
     <div className="thinking" role="status" aria-live="polite" aria-label={label}>
@@ -546,15 +566,23 @@ export function RockGPTApp() {
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
-  const [thinkingContext, setThinkingContext] = useState<{ hasImage?: boolean; isImageGen?: boolean }>({});
+  const [thinkingContext, setThinkingContext] = useState<{
+    hasImage?: boolean;
+    isImageGen?: boolean;
+    statusLabel?: string | null;
+  }>({});
   const [showScrollDown, setShowScrollDown] = useState(false);
 
   // Composer State
   const [inputValue, setInputValue] = useState("");
+  const [webSearchEnabled, setWebSearchEnabled] = useState(false);
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [attachments, setAttachments] = useState<
     { name: string; type: string; size?: number; url?: string; dataUrl?: string; text?: string; file?: File }[]
   >([]);
+  const plusMenuRef = useRef<HTMLDivElement | null>(null);
+  const streamSourcesRef = useRef<{ title: string; url: string; domain: string }[]>([]);
 
   // Modals & Overlays
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -1019,6 +1047,11 @@ export function RockGPTApp() {
         if (q.trim()) params.set("q", q.trim());
         if (cursor) params.set("cursor", cursor);
         const res = await apiFetch(`/api/chats?${params.toString()}`);
+        if (res.status === 401 && user) {
+          setUser(null);
+          openAuthModal("in", "Your session expired. Please sign in again.");
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           const list: ChatItem[] = Array.isArray(data.chats) ? data.chats : Array.isArray(data) ? data : [];
@@ -1038,6 +1071,8 @@ export function RockGPTApp() {
   );
 
   useEffect(() => {
+    // Background Render warm-up ping on page load to eliminate cold-start delay
+    fetch("/api/health?warm=1").catch(() => {});
     fetchSession();
     fetchChats();
     if (typeof window !== "undefined") {
@@ -1168,6 +1203,11 @@ export function RockGPTApp() {
     }
     try {
       const res = await fetch(`/api/chats/${chat.id}`);
+      if (res.status === 401) {
+        setUser(null);
+        openAuthModal("in", "Your session expired. Please sign in again.");
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setActiveChat(chat);
@@ -1179,6 +1219,7 @@ export function RockGPTApp() {
             content: m.content || "",
             image: m.image,
             attachments: m.attachments,
+            sources: Array.isArray(m.sources) ? m.sources : [],
             feedback: m.feedback,
             fb: m.feedback === "up" ? "up" : m.feedback === "down" ? "dn" : null,
           }))
@@ -1360,8 +1401,10 @@ export function RockGPTApp() {
     setThinkingContext({
       hasImage: Boolean(firstImgDataUrl),
       isImageGen: isImgGenPrompt,
+      statusLabel: webSearchEnabled ? "Searching the web..." : null,
     });
 
+    streamSourcesRef.current = [];
     setMessages([...currentBase, userMsg, { role: "assistant", content: "" }]);
     setIsBusy(true);
     setIsThinking(true);
@@ -1405,9 +1448,17 @@ export function RockGPTApp() {
             const next = [...prev];
             const lastIdx = next.length - 1;
             if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
-              next[lastIdx] = { ...next[lastIdx], content: visibleText };
+              next[lastIdx] = {
+                ...next[lastIdx],
+                content: visibleText,
+                ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
+              };
             } else {
-              next.push({ role: "assistant", content: visibleText });
+              next.push({
+                role: "assistant",
+                content: visibleText,
+                ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
+              });
             }
             return next;
           });
@@ -1422,12 +1473,16 @@ export function RockGPTApp() {
 
         if (streamDoneRef.current && streamShownLenRef.current >= streamTargetRef.current.length) {
           streamRafRef.current = null;
-          if (finalMessageId) {
+          if (finalMessageId || streamSourcesRef.current.length > 0) {
             setMessages((prev) => {
               const next = [...prev];
               const lastIdx = next.length - 1;
               if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
-                next[lastIdx] = { ...next[lastIdx], id: finalMessageId };
+                next[lastIdx] = {
+                  ...next[lastIdx],
+                  ...(finalMessageId ? { id: finalMessageId } : {}),
+                  ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
+                };
               }
               return next;
             });
@@ -1460,6 +1515,7 @@ export function RockGPTApp() {
           })),
           fast: fastMode,
           mode: aiMode,
+          webSearch: webSearchEnabled,
           instructions: settings.instr,
           isFirstTurn: messages.length === 0,
         }),
@@ -1525,6 +1581,22 @@ export function RockGPTApp() {
             const dataStr = line.replace(/^data:\s*/, "");
             try {
               const data = JSON.parse(dataStr);
+              if (data.label) {
+                setThinkingContext((prev) => ({ ...prev, statusLabel: String(data.label) }));
+                continue;
+              }
+              if (Array.isArray(data.sources)) {
+                streamSourcesRef.current = data.sources;
+                setMessages((prev) => {
+                  const next = [...prev];
+                  const lastIdx = next.length - 1;
+                  if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
+                    next[lastIdx] = { ...next[lastIdx], sources: data.sources };
+                  }
+                  return next;
+                });
+                continue;
+              }
               if (data.message_id) {
                 finalMessageId = data.message_id;
                 streamFinished = true;
@@ -1534,12 +1606,19 @@ export function RockGPTApp() {
                 streamFinished = true;
                 break;
               }
+              if (data.message && !data.chunk && !data.token && !data.text) {
+                throw new Error(String(data.message));
+              }
               const chunk = data.chunk ?? data.text ?? data.token ?? "";
               if (chunk) {
                 streamTargetRef.current += chunk;
                 startSmoothRevealLoop();
               }
-            } catch {}
+            } catch (parseErr: any) {
+              if (parseErr instanceof Error && parseErr.message && !parseErr.message.includes("JSON")) {
+                throw parseErr;
+              }
+            }
           }
         }
         if (streamFinished) {
@@ -1562,21 +1641,41 @@ export function RockGPTApp() {
     } catch (err: any) {
       cancelStreamAnimation();
       streamDoneRef.current = true;
+      const buffered = streamTargetRef.current;
       if (err.name === "AbortError") {
-        removeEmptyPlaceholder();
+        if (buffered) {
+          setMessages((prev) => {
+            const next = [...prev];
+            const lastIdx = next.length - 1;
+            if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
+              next[lastIdx] = { ...next[lastIdx], content: buffered };
+            }
+            return next;
+          });
+        } else {
+          removeEmptyPlaceholder();
+        }
       } else {
         setMessages((prev) => {
           const next = [...prev];
           const lastIdx = next.length - 1;
-          if (lastIdx >= 0 && next[lastIdx].role === "assistant" && !next[lastIdx].content) {
+          if (lastIdx >= 0 && next[lastIdx].role === "assistant" && !next[lastIdx].content && !buffered) {
             next[lastIdx] = {
               role: "assistant",
               content: "Couldn't reach ROCKGPT. Check your connection and try again.",
+              isError: true,
+            };
+          } else if (lastIdx >= 0 && next[lastIdx].role === "assistant" && buffered) {
+            next[lastIdx] = {
+              ...next[lastIdx],
+              content: buffered,
+              isError: true,
             };
           } else {
             next.push({
               role: "assistant",
               content: "Couldn't reach ROCKGPT. Check your connection and try again.",
+              isError: true,
             });
           }
           return next;
@@ -1732,7 +1831,68 @@ export function RockGPTApp() {
     }
   };
 
-  // File Upload Handling (Images + .txt/.md/code extraction)
+  // Close "+" menu popover when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!plusMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setPlusMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPlusMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [plusMenuOpen]);
+
+  // Client-side image resize & JPEG compression (max ~1600px, quality 0.85) for fast uploads
+  const compressImageFile = (file: File): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawDataUrl = String(reader.result || "");
+        if (!rawDataUrl || file.type === "image/svg+xml" || file.type === "image/gif") {
+          resolve(rawDataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1600;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = Math.min(maxDim / width, maxDim / height);
+              width = Math.max(1, Math.round(width * scale));
+              height = Math.max(1, Math.round(height * scale));
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              resolve(rawDataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL("image/jpeg", 0.85);
+            resolve(compressed.length < rawDataUrl.length || img.width > maxDim || img.height > maxDim ? compressed : rawDataUrl);
+          } catch {
+            resolve(rawDataUrl);
+          }
+        };
+        img.onerror = () => resolve(rawDataUrl);
+        img.src = rawDataUrl;
+      };
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+
+  // File Upload Handling (Compressed Multi-Image + .txt/.md/code extraction)
   const handleAddFiles = (fileList: FileList | File[]) => {
     const arr = [...fileList];
     const isTextReadable = (f: File) =>
@@ -1741,30 +1901,29 @@ export function RockGPTApp() {
       /\.(txt|md|markdown|json|csv|js|jsx|ts|tsx|py|html|htm|css|scss|sql|log|yml|yaml|xml|env|sh)$/i.test(f.name);
 
     arr.forEach((file) => {
-      if (file.size > 10 * 1024 * 1024) {
-        showToast("File must be smaller than 10MB");
+      if (file.size > 15 * 1024 * 1024) {
+        showToast("File must be smaller than 15MB");
         return;
       }
       const isImg = file.type.startsWith("image/");
-      const reader = new FileReader();
 
       if (isImg) {
-        reader.onload = () => {
-          const dataUrl = reader.result as string;
+        compressImageFile(file).then((dataUrl) => {
+          if (!dataUrl) return;
           setAttachments((prev) => [
             ...prev,
             {
               name: file.name,
-              type: file.type,
+              type: "image/jpeg",
               size: file.size,
               file,
               url: URL.createObjectURL(file),
               dataUrl,
             },
           ]);
-        };
-        reader.readAsDataURL(file);
+        });
       } else if (isTextReadable(file)) {
+        const reader = new FileReader();
         reader.onload = () => {
           const textContent = String(reader.result || "").slice(0, 40_000);
           setAttachments((prev) => [
@@ -2583,20 +2742,38 @@ export function RockGPTApp() {
                       key={i}
                       className={`msg user ${isLastUser && !isBusy ? "canedit" : ""}`}
                     >
-                      {m.image && (
-                        <div className="att">
-                          <img src={m.image} alt="Upload preview" />
-                        </div>
-                      )}
-                      {m.files && m.files.length > 0 && !m.image && (
-                        <div className="att">
-                          {m.files.map((f, fi) => (
-                            <div key={fi} className="fc">
-                              <span>{f.name}</span>
+                      {(() => {
+                        const imgUrls = Array.from(
+                          new Set([
+                            ...(m.image ? [m.image] : []),
+                            ...((m.files || m.attachments || [])
+                              .filter((f) => f?.type?.startsWith("image/") || f?.dataUrl?.startsWith("data:image/") || (f?.url && /\.(png|jpe?g|webp|gif|blob)/i.test(f.url)))
+                              .map((f) => f.dataUrl || f.url)
+                              .filter(Boolean) as string[]),
+                          ])
+                        );
+                        if (imgUrls.length > 0) {
+                          return (
+                            <div className="att">
+                              {imgUrls.map((u, idx) => (
+                                <img key={idx} src={u} alt={`Upload preview ${idx + 1}`} />
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      )}
+                          );
+                        }
+                        if (m.files && m.files.length > 0) {
+                          return (
+                            <div className="att">
+                              {m.files.map((f, fi) => (
+                                <div key={fi} className="fc">
+                                  <span>{f.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
                       {m.content && <div className="bub">{m.content}</div>}
                       {isLastUser && !isBusy && (
                         <button
@@ -2626,22 +2803,42 @@ export function RockGPTApp() {
                     <div className="ai-content">
                       <div className="body">
                         {m.content ? (
-                          <div
-                            dangerouslySetInnerHTML={{
-                              __html: renderMarkdown(
-                                m.content,
-                                isBusy && isLastMsg
-                              ),
-                            }}
-                          />
+                          <MemoMarkdown content={m.content} isStreaming={isBusy && isLastMsg} />
                         ) : isBusy && isLastMsg ? (
                           <ThinkingIndicator
                             hasImage={thinkingContext.hasImage}
                             isImageGen={thinkingContext.isImageGen}
                             aiMode={aiMode}
+                            statusLabel={thinkingContext.statusLabel}
                           />
                         ) : null}
                       </div>
+
+                      {/* Clickable Source Chips under the answer */}
+                      {m.sources && m.sources.length > 0 && (
+                        <div className="sources-row" aria-label="Sources">
+                          {m.sources.map((src, sIdx) => (
+                            <a
+                              key={`${src.url}-${sIdx}`}
+                              href={src.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="source-chip"
+                              title={src.title}
+                            >
+                              <span className="source-chip-title">{src.title || src.domain}</span>
+                              {src.domain && <span className="source-chip-domain">{src.domain}</span>}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Inline Retry button when stream fails */}
+                      {m.isError && !isBusy && (
+                        <button type="button" className="retry-btn" onClick={handleRegenerate}>
+                          Retry
+                        </button>
+                      )}
 
                       {/* Response Action Buttons Toolbar */}
                       {m.content && !(isBusy && isLastMsg) && (
@@ -2789,18 +2986,76 @@ export function RockGPTApp() {
               {/* Bottom Controls Row */}
               <div className="crow">
                 <div className="cl">
-                  <button
-                    type="button"
-                    className="sbtn"
-                    id="clip"
-                    title="Attach file or image"
-                    aria-label="Attach file"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <svg viewBox="0 0 24 24">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  </button>
+                  <div className="plus-wrap" ref={plusMenuRef}>
+                    <button
+                      type="button"
+                      className="sbtn"
+                      id="clip"
+                      title="Add files or toggle web search"
+                      aria-label="Add files or toggle web search"
+                      aria-expanded={plusMenuOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setPlusMenuOpen((p) => !p)}
+                    >
+                      <svg viewBox="0 0 24 24">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+
+                    {webSearchEnabled && (
+                      <button
+                        type="button"
+                        className="ws-badge"
+                        title="Web search active — click to turn off"
+                        onClick={() => setWebSearchEnabled(false)}
+                      >
+                        <svg viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                        </svg>
+                        <span>Search ×</span>
+                      </button>
+                    )}
+
+                    {plusMenuOpen && (
+                      <div className="plus-menu" role="menu" aria-label="Composer options">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="plus-item"
+                          onClick={() => {
+                            setPlusMenuOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                        >
+                          <span className="plus-item-left">
+                            <svg viewBox="0 0 24 24">
+                              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+                            </svg>
+                            <span>Attach photos &amp; files</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`plus-item ${webSearchEnabled ? "active" : ""}`}
+                          onClick={() => {
+                            setWebSearchEnabled((prev) => !prev);
+                            setPlusMenuOpen(false);
+                          }}
+                        >
+                          <span className="plus-item-left">
+                            <svg viewBox="0 0 24 24">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                            </svg>
+                            <span>Web search</span>
+                          </span>
+                          {webSearchEnabled && <span className="plus-check">ON</span>}
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   <div
                     className="mode-seg"
