@@ -1,9 +1,10 @@
 name: RockGPT Daily Engagement Dispatcher
 
 on:
-  schedule:
-    # 03:30 UTC = 09:00 AM IST (Indian Standard Time, UTC + 05:30)
-    - cron: '30 3 * * *'
+  # Disabled scheduled runs — trigger manually via workflow_dispatch if needed
+  # schedule:
+  #   # 03:30 UTC = 09:00 AM IST (Indian Standard Time, UTC + 05:30)
+  #   - cron: '30 3 * * *'
   workflow_dispatch:
     inputs:
       target_email:
