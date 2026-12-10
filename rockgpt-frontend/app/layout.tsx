@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Sans } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-instrument-sans",
+});
 
 const SITE_URL = (process.env.APP_URL || "https://rockgpt-ten.vercel.app").replace(/\/$/, "");
 
@@ -11,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | RockGPT",
   },
   description:
-    "RockGPT (Rock GPT) is the ultra-fast, secure next-generation AI assistant by Suman Mansuri for real-time chat, software engineering, coding, mathematics, documents, and vision.",
+    "RockGPT (Rock GPT) is the ultra-fast, privacy-first AI assistant by Suman Mansuri featuring real-time cited web search, multi-image vision analysis, software engineering, math, and document understanding.",
   keywords: [
     "RockGPT",
     "Rock GPT",
@@ -20,9 +28,9 @@ export const metadata: Metadata = {
     "RockGPT official",
     "Suman Mansuri",
     "RockGPT login",
-    "AI assistant",
+    "AI assistant with web search",
     "AI coding assistant",
-    "AI workspace",
+    "multimodal vision AI workspace",
   ],
   authors: [{ name: "Suman Mansuri", url: `${SITE_URL}/about` }],
   creator: "Suman Mansuri",
@@ -144,6 +152,7 @@ const JSON_LD = {
         alternateName: "Rock",
         jobTitle: "Full-Stack Software Engineer & Systems Architect",
       },
+      sameAs: ["https://github.com/Sumaan0104/Rockgpt"],
     },
     {
       "@type": "SoftwareApplication",
@@ -154,6 +163,8 @@ const JSON_LD = {
       operatingSystem: "Web, iOS, Android, Windows, macOS",
       url: `${SITE_URL}/`,
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
+      dateModified: "2026-12-10",
+      isAccessibleForFree: true,
       author: {
         "@type": "Person",
         name: "Suman Mansuri",
@@ -164,7 +175,7 @@ const JSON_LD = {
         { "@type": "Offer", name: "Pro", price: "399", priceCurrency: "INR" },
       ],
       featureList:
-        "Real-time AI streaming, Vision image analysis, Document upload, Fast mode, Markdown & LaTeX rendering, Encrypted OTP authentication",
+        "Real-time SSE AI streaming, Live Web Search with source citations, Multi-image Vision Inspection & Search, Fast/Think/Deep reasoning modes, Document upload, Markdown & LaTeX rendering, Encrypted 6-digit OTP authentication",
     },
   ],
 };
@@ -175,14 +186,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={instrumentSans.variable} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" as="image" href="/assets/logo-lg.webp?v=20261125" fetchPriority="high" />
+        <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
@@ -192,6 +199,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
+                  window.__RG_T0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
                   var root = document.documentElement;
                   if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
                     root.classList.add('app-mode');
@@ -200,6 +208,9 @@ export default function RootLayout({
                   root.dataset.theme = t;
                   var s = JSON.parse(localStorage.getItem('rockgpt_set') || '{}');
                   if (s.size) root.dataset.size = s.size;
+                  if (s.intro === false && !sessionStorage.getItem('rg_force')) {
+                    root.classList.add('reveal', 'landed');
+                  }
                   var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
                   root.style.setProperty('--vh', h + 'px');
                 } catch(e) {}

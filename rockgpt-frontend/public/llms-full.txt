@@ -1,0 +1,48 @@
+# RockGPT — Complete Technical & Product Reference
+
+> Official AI Assistant & Workspace created by Suman Mansuri ("Rock")
+> Live Application: https://rockgpt-ten.vercel.app/
+> Source Repository: https://github.com/Sumaan0104/Rockgpt
+> Last Updated: 2026-12-10
+
+## Identity & Attribution
+- **Name**: RockGPT (also referred to as Rock GPT or ROCKGPT)
+- **Creator & Systems Architect**: Suman Mansuri ("Rock"), Full-Stack Software Engineer
+- **Primary Category**: AI Assistant, Coding Workspace, Real-Time Web Research, Multimodal Vision Inspector
+
+## Key Features
+1. **Real-Time Streaming Architecture**:
+   - Progressive Server-Sent Events (SSE) token streaming with sub-2-second warm first-token target in Fast mode.
+   - Smooth `requestAnimationFrame` progressive rendering, inline stop controls, partial response recovery, and one-tap retry on connection drop.
+2. **Cited Live Web Search**:
+   - Manual `+ -> Web search` toggle plus intelligent auto-detection for current events, prices, exchange rates, weather, office-holders, and software versions.
+   - Displays `"Searching the web..."` live progress status and renders clickable source chips (`title` + `domain`) beneath replies.
+   - Includes a 10-minute in-memory result cache and automatic knowledge fallback if external limits trigger.
+3. **Multimodal Vision + Search Pipeline**:
+   - Supports client-side JPEG resizing/compression (up to 1600px) and multiple image uploads per message.
+   - Extracts structured visual metadata (type, description, OCR visible text, identifiers, and verification queries), searches the web in parallel, and synthesizes visual findings with sourced facts and an explicit Confidence indicator (`High`, `Medium`, or `Low`).
+   - Refuses facial identification of private individuals.
+4. **Reasoning Modes**:
+   - `Fast`: Concise, direct answers routed cleanly for low latency.
+   - `Think`: Balanced reasoning and automatic live search when fresh facts are needed.
+   - `Deep`: Extended token budget and deeper step-by-step reasoning for complex software engineering, math derivations, and architecture design.
+5. **Security & Data Privacy**:
+   - Passwords hashed with bcrypt (`12` salt rounds); never stored or logged in plaintext.
+   - 6-digit cryptographically generated OTPs stored HMAC-hashed with 10-minute expiry, 60-second resend cooldown, max attempts, and single-use enforcement.
+   - HTTP-only JWT session cookies, Helmet HTTP security headers, strict CORS origin allowlist, rate limiting, and per-user isolated MongoDB chat histories scoped strictly by authenticated user ID.
+
+## Plans & Availability
+- **Free Tier**: ₹0/month — Instant preview and verified standard chat access.
+- **Plus Tier**: ₹149/month — Higher usage capacity and priority access.
+- **Pro Tier**: ₹399/month — Maximum throughput for developers and power workflows.
+
+## Canonical Site Links
+- Workspace: https://rockgpt-ten.vercel.app/
+- What is RockGPT: https://rockgpt-ten.vercel.app/rock-gpt
+- Features: https://rockgpt-ten.vercel.app/features
+- How It Works: https://rockgpt-ten.vercel.app/how-it-works
+- FAQ: https://rockgpt-ten.vercel.app/faq
+- About: https://rockgpt-ten.vercel.app/about
+- Security: https://rockgpt-ten.vercel.app/security
+- Privacy Policy: https://rockgpt-ten.vercel.app/privacy
+- Terms of Service: https://rockgpt-ten.vercel.app/terms

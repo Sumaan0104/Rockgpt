@@ -1,21 +1,21 @@
 {
-  "timestamp": "2026-12-05T05:07:58.856Z",
+  "timestamp": "2026-12-10T05:13:53.756Z",
   "passed": 21,
   "failed": 0,
   "timings": {
-    "dbConnectMs": 7824,
-    "signupMs": 5927,
-    "loginMs": 1233,
-    "dbReadMs": 701,
-    "firstTokMs": 1571,
-    "streamTotalMs": 1806
+    "dbConnectMs": 3094,
+    "signupMs": 6596,
+    "loginMs": 1048,
+    "dbReadMs": 940,
+    "firstTokMs": 1421,
+    "streamTotalMs": 1677
   },
   "checks": [
     {
       "section": "Database",
       "name": "Atlas connected & /health responds",
       "status": "PASS",
-      "detail": "connectMs=7824"
+      "detail": "connectMs=3094"
     },
     {
       "section": "Database",
@@ -27,7 +27,7 @@
       "section": "Auth",
       "name": "Signup trims/lowercases email & hashes password",
       "status": "PASS",
-      "detail": "5927ms"
+      "detail": "6596ms"
     },
     {
       "section": "Auth",
@@ -87,7 +87,7 @@
       "section": "Auth",
       "name": "Valid login returns JWT & user",
       "status": "PASS",
-      "detail": "1233ms"
+      "detail": "1048ms"
     },
     {
       "section": "Auth",
@@ -99,7 +99,7 @@
       "section": "Chat History",
       "name": "Create, save messages (+sources +partial error status) & read back from MongoDB",
       "status": "PASS",
-      "detail": "701ms"
+      "detail": "940ms"
     },
     {
       "section": "Chat History",
@@ -123,7 +123,7 @@
       "section": "Streaming",
       "name": "Fast reply streams cleanly under 2000ms first token",
       "status": "PASS",
-      "detail": "firstToken=1571ms total=1806ms"
+      "detail": "firstToken=1421ms total=1677ms"
     },
     {
       "section": "Security",

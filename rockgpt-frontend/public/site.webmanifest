@@ -1,12 +1,16 @@
 {
+  "id": "/",
   "name": "RockGPT – Official AI Assistant",
   "short_name": "RockGPT",
-  "description": "RockGPT is a next-generation AI assistant by Suman Mansuri for chat, code, documents, and vision.",
+  "description": "RockGPT is an ultra-fast, privacy-first AI assistant by Suman Mansuri with live web search, multimodal vision inspection, coding studio, and document analysis.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0d0d0d",
   "theme_color": "#0d0d0d",
+  "prefer_related_applications": false,
+  "categories": ["productivity", "utilities", "developer"],
   "icons": [
     {
       "src": "/icons/icon-192.png?v=20261125",
@@ -25,6 +29,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Chat",
+      "short_name": "New Chat",
+      "description": "Start a new conversation with RockGPT",
+      "url": "/?new=1",
+      "icons": [{ "src": "/icons/icon-192.png?v=20261125", "sizes": "192x192" }]
+    },
+    {
+      "name": "Live Web Search",
+      "short_name": "Web Search",
+      "description": "Ask RockGPT with real-time cited web search",
+      "url": "/?search=1",
+      "icons": [{ "src": "/icons/icon-192.png?v=20261125", "sizes": "192x192" }]
     }
   ]
 }

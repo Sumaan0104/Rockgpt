@@ -1,5 +1,61 @@
+# RockGPT Robots & AI Crawler Policy
+# LLMs: https://rockgpt-ten.vercel.app/llms.txt
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /chat/
+
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /chat/
 
 Sitemap: https://rockgpt-ten.vercel.app/sitemap.xml

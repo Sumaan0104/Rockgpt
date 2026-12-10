@@ -766,7 +766,7 @@ export function RockGPTApp() {
     };
 
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 1100);
+    const watchdog = setTimeout(done, 900);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -787,7 +787,7 @@ export function RockGPTApp() {
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 680,
+          duration: 540,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -833,14 +833,14 @@ export function RockGPTApp() {
     window.addEventListener("resize", updateVh);
     window.visualViewport?.addEventListener("resize", updateVh);
 
-    // 3. Intro Flow (Guaranteed to execute and never freeze)
+    // 3. Intro Flow (Smooth kinetic launch animation right at open, synced to boot clock — never a 2-3s frozen logo)
     if (!introRanRef.current) {
       introRanRef.current = true;
 
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 4500);
+      }, 2800);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -861,8 +861,10 @@ export function RockGPTApp() {
         if (introIconRef.current) {
           introIconRef.current.style.opacity = "1";
         }
-        // Logo unfolds (0s-0.52s), "ROCKGPT" arranges next to it (0.45s-1.00s), holds centered briefly, then smooth FLIP glides to header
-        const dur = isAppMode ? 1350 : 1550;
+        const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
+        const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
+        const targetShowMs = isAppMode ? 1050 : 1120;
+        const dur = forceIntro ? 950 : Math.max(420, Math.min(960, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -1071,6 +1073,10 @@ export function RockGPTApp() {
   );
 
   useEffect(() => {
+    // Register static-shell service worker for instant PWA app launch
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
     // Background Render warm-up ping on page load to eliminate cold-start delay
     fetch("/api/health?warm=1").catch(() => {});
     fetchSession();
@@ -2303,6 +2309,7 @@ export function RockGPTApp() {
           <div id="iBg" />
           <div id="introLockup">
             <div id="stage">
+              <div id="iGlow" aria-hidden="true" />
               <img
                 id="iIcon"
                 ref={introIconRef}
@@ -2315,7 +2322,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.45 + i * 0.038}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${0.14 + i * 0.032}s` }}>{c}</i>
                 </span>
               ))}
             </div>
@@ -4155,6 +4162,30 @@ export function RockGPTApp() {
           </div>
         ))}
       </div>
+
+      {/* ═══ 7. SEMANTIC CRAWLER & NO-JS FALLBACK SUMMARY (SEO + GEO) ═══ */}
+      <noscript>
+        <section style={{ padding: "32px 20px", maxWidth: "760px", margin: "0 auto", color: "#f3f3f3", background: "#0d0d0d", fontFamily: "system-ui, sans-serif" }}>
+          <h1>RockGPT — AI Assistant &amp; Workspace by Suman Mansuri</h1>
+          <p>
+            RockGPT (Rock GPT) is a fast, privacy-first artificial intelligence assistant supporting real-time SSE streaming,
+            live cited web search, multi-image vision analysis, software engineering, mathematics (LaTeX), and document inspection.
+          </p>
+          <nav aria-label="RockGPT Resources">
+            <ul>
+              <li><a href="/rock-gpt">What is RockGPT?</a></li>
+              <li><a href="/features">Features &amp; Tools</a></li>
+              <li><a href="/how-it-works">How RockGPT Works</a></li>
+              <li><a href="/faq">Frequently Asked Questions</a></li>
+              <li><a href="/about">About RockGPT &amp; Suman Mansuri</a></li>
+              <li><a href="/security">Security Architecture</a></li>
+              <li><a href="/privacy">Privacy Policy</a></li>
+              <li><a href="/terms">Terms of Service</a></li>
+              <li><a href="/llms.txt">AI Engine Context (llms.txt)</a></li>
+            </ul>
+          </nav>
+        </section>
+      </noscript>
     </>
   );
 }

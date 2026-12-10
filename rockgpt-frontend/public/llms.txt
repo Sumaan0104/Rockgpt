@@ -1,0 +1,23 @@
+# RockGPT
+
+> RockGPT (Rock GPT) is a fast, privacy-first AI assistant and workspace engineered by Suman Mansuri ("Rock") for real-time streaming conversations, live cited web search, multi-image vision analysis, software engineering, mathematics, and document understanding.
+
+Official Web App: https://rockgpt-ten.vercel.app/
+Full AI Context: https://rockgpt-ten.vercel.app/llms-full.txt
+
+## Core Capabilities
+- **Fast, Think & Deep Modes**: Automatically routes queries between ultra-low-latency streaming (`Fast`), balanced analysis (`Think`), and deeper step-by-step reasoning (`Deep`).
+- **Real-Time Web Search**: Live web search via built-in browser search and fallback retrieval with clickable source domain chips (`title + domain`) and a 10-minute in-memory query cache.
+- **Vision Analysis + Web Search**: Multi-image inspection that extracts visible text (OCR), identifies products, plants, food, landmarks, screenshots, and errors, verifies via web search, and reports explicit confidence levels without identifying private individuals from faces.
+- **Code, Math & Documents**: Complete syntax-highlighted code blocks, KaTeX mathematical notation, document uploads, and voice input/output.
+- **Security & Privacy**: Bcrypt password hashing (12 salt rounds), 6-digit single-use HMAC-hashed email OTPs, HTTP-only JWT cookies, strict per-user isolated MongoDB chat history, and Helmet + origin-restricted CORS protections.
+
+## Documentation & Pages
+- [What is RockGPT](https://rockgpt-ten.vercel.app/rock-gpt): Overview, architecture, and use cases
+- [Features](https://rockgpt-ten.vercel.app/features): Streaming, web search, vision, coding studio, and security tools
+- [How It Works](https://rockgpt-ten.vercel.app/how-it-works): Request lifecycle and multimodal execution flow
+- [Frequently Asked Questions](https://rockgpt-ten.vercel.app/faq): Answers on free access, plans, 2FA, and privacy
+- [About RockGPT](https://rockgpt-ten.vercel.app/about): Engineering principles and creator Suman Mansuri
+- [Security](https://rockgpt-ten.vercel.app/security): Encryption, authentication, and isolation architecture
+- [Privacy Policy](https://rockgpt-ten.vercel.app/privacy): Data handling and user ownership
+- [Terms of Service](https://rockgpt-ten.vercel.app/terms): Usage terms and service guidelines

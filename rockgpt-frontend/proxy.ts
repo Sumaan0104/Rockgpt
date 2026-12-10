@@ -8,6 +8,8 @@ function buildCspHeader(): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "connect-src 'self' https://rockgpt.onrender.com https://generativelanguage.googleapis.com https://api.groq.com https://image.pollinations.ai https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://vitals.vercel-insights.com",
     "frame-src 'self' https://accounts.google.com",
     "frame-ancestors 'none'",
