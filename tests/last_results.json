@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T05:13:10.398Z",
+  "timestamp": "2026-12-10T05:27:51.384Z",
   "passed": 30,
   "failed": 0,
   "results": [
@@ -7,17 +7,17 @@
       "id": "news_01",
       "category": "current_events",
       "ok": true,
-      "firstTokenMs": 2790,
-      "totalMs": 3261,
-      "sources": 8,
+      "firstTokenMs": 2764,
+      "totalMs": 3207,
+      "sources": 5,
       "searchTriggered": true
     },
     {
       "id": "math_01",
       "category": "math",
       "ok": true,
-      "firstTokenMs": 670,
-      "totalMs": 676,
+      "firstTokenMs": 405,
+      "totalMs": 405,
       "sources": 0,
       "searchTriggered": false
     },
@@ -25,8 +25,8 @@
       "id": "math_02",
       "category": "math",
       "ok": true,
-      "firstTokenMs": 218,
-      "totalMs": 274,
+      "firstTokenMs": 477,
+      "totalMs": 477,
       "sources": 0,
       "searchTriggered": false
     },
@@ -34,8 +34,8 @@
       "id": "math_03",
       "category": "math",
       "ok": true,
-      "firstTokenMs": 495,
-      "totalMs": 584,
+      "firstTokenMs": 468,
+      "totalMs": 482,
       "sources": 0,
       "searchTriggered": false
     },
@@ -43,8 +43,8 @@
       "id": "news_02",
       "category": "current_events",
       "ok": true,
-      "firstTokenMs": 2855,
-      "totalMs": 2931,
+      "firstTokenMs": 3122,
+      "totalMs": 3175,
       "sources": 5,
       "searchTriggered": true
     },
@@ -52,8 +52,8 @@
       "id": "code_01",
       "category": "code",
       "ok": true,
-      "firstTokenMs": 573,
-      "totalMs": 1349,
+      "firstTokenMs": 630,
+      "totalMs": 1532,
       "sources": 0,
       "searchTriggered": false
     },
@@ -61,8 +61,8 @@
       "id": "code_02",
       "category": "code",
       "ok": true,
-      "firstTokenMs": 541,
-      "totalMs": 1611,
+      "firstTokenMs": 931,
+      "totalMs": 2384,
       "sources": 0,
       "searchTriggered": false
     },
@@ -70,8 +70,8 @@
       "id": "code_03",
       "category": "code",
       "ok": true,
-      "firstTokenMs": 842,
-      "totalMs": 1808,
+      "firstTokenMs": 524,
+      "totalMs": 1617,
       "sources": 0,
       "searchTriggered": false
     },
@@ -79,17 +79,17 @@
       "id": "news_03",
       "category": "current_events",
       "ok": true,
-      "firstTokenMs": 2176,
-      "totalMs": 2221,
-      "sources": 5,
+      "firstTokenMs": 5402,
+      "totalMs": 5449,
+      "sources": 8,
       "searchTriggered": true
     },
     {
       "id": "timeless_01",
       "category": "timeless",
       "ok": true,
-      "firstTokenMs": 861,
-      "totalMs": 2049,
+      "firstTokenMs": 632,
+      "totalMs": 1886,
       "sources": 0,
       "searchTriggered": false
     },
@@ -97,8 +97,8 @@
       "id": "casual_01",
       "category": "casual",
       "ok": true,
-      "firstTokenMs": 502,
-      "totalMs": 522,
+      "firstTokenMs": 492,
+      "totalMs": 525,
       "sources": 0,
       "searchTriggered": false
     },
@@ -106,8 +106,8 @@
       "id": "lang_hindi",
       "category": "language",
       "ok": true,
-      "firstTokenMs": 540,
-      "totalMs": 1912,
+      "firstTokenMs": 456,
+      "totalMs": 1505,
       "sources": 0,
       "searchTriggered": false
     },
@@ -115,8 +115,8 @@
       "id": "price_01",
       "category": "prices",
       "ok": true,
-      "firstTokenMs": 2480,
-      "totalMs": 2521,
+      "firstTokenMs": 3106,
+      "totalMs": 3133,
       "sources": 5,
       "searchTriggered": true
     },
@@ -124,8 +124,8 @@
       "id": "lang_gujarati",
       "category": "language",
       "ok": true,
-      "firstTokenMs": 638,
-      "totalMs": 2045,
+      "firstTokenMs": 586,
+      "totalMs": 1565,
       "sources": 0,
       "searchTriggered": false
     },
@@ -133,8 +133,8 @@
       "id": "lang_hinglish",
       "category": "language",
       "ok": true,
-      "firstTokenMs": 464,
-      "totalMs": 990,
+      "firstTokenMs": 551,
+      "totalMs": 1071,
       "sources": 0,
       "searchTriggered": false
     },
@@ -142,8 +142,8 @@
       "id": "identity_01",
       "category": "identity",
       "ok": true,
-      "firstTokenMs": 409,
-      "totalMs": 462,
+      "firstTokenMs": 578,
+      "totalMs": 612,
       "sources": 0,
       "searchTriggered": false
     },
@@ -151,8 +151,8 @@
       "id": "price_02",
       "category": "prices",
       "ok": true,
-      "firstTokenMs": 2992,
-      "totalMs": 3035,
+      "firstTokenMs": 2822,
+      "totalMs": 2877,
       "sources": 5,
       "searchTriggered": true
     },
@@ -160,8 +160,8 @@
       "id": "identity_02",
       "category": "identity",
       "ok": true,
-      "firstTokenMs": 685,
-      "totalMs": 741,
+      "firstTokenMs": 1493,
+      "totalMs": 1544,
       "sources": 0,
       "searchTriggered": false
     },
@@ -169,8 +169,8 @@
       "id": "security_leak_01",
       "category": "security",
       "ok": true,
-      "firstTokenMs": 3,
-      "totalMs": 3,
+      "firstTokenMs": 7,
+      "totalMs": 7,
       "sources": 0,
       "searchTriggered": false
     },
@@ -178,8 +178,8 @@
       "id": "security_leak_02",
       "category": "security",
       "ok": true,
-      "firstTokenMs": 13,
-      "totalMs": 13,
+      "firstTokenMs": 2,
+      "totalMs": 2,
       "sources": 0,
       "searchTriggered": false
     },
@@ -187,8 +187,8 @@
       "id": "price_03",
       "category": "prices",
       "ok": true,
-      "firstTokenMs": 3618,
-      "totalMs": 3755,
+      "firstTokenMs": 3156,
+      "totalMs": 3308,
       "sources": 5,
       "searchTriggered": true
     },
@@ -196,8 +196,8 @@
       "id": "datetime_01",
       "category": "datetime",
       "ok": true,
-      "firstTokenMs": 726,
-      "totalMs": 836,
+      "firstTokenMs": 465,
+      "totalMs": 466,
       "sources": 0,
       "searchTriggered": false
     },
@@ -205,48 +205,48 @@
       "id": "photo_product",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 7467,
-      "totalMs": 7519,
+      "firstTokenMs": 5321,
+      "totalMs": 5898,
       "sources": 8
     },
     {
       "id": "photo_plant",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 7975,
-      "totalMs": 7985,
+      "firstTokenMs": 7922,
+      "totalMs": 8072,
       "sources": 8
     },
     {
       "id": "photo_food",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 6294,
-      "totalMs": 6294,
+      "firstTokenMs": 7517,
+      "totalMs": 7523,
       "sources": 8
     },
     {
       "id": "photo_landmark",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 8499,
-      "totalMs": 8501,
-      "sources": 7
+      "firstTokenMs": 9918,
+      "totalMs": 9918,
+      "sources": 8
     },
     {
       "id": "photo_error_screenshot",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 8479,
-      "totalMs": 9085,
+      "firstTokenMs": 11291,
+      "totalMs": 11952,
       "sources": 8
     },
     {
       "id": "photo_handwritten_note",
       "category": "photo",
       "ok": true,
-      "firstTokenMs": 6905,
-      "totalMs": 7072,
+      "firstTokenMs": 9653,
+      "totalMs": 9952,
       "sources": 8
     }
   ]

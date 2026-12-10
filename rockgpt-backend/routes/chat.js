@@ -15,6 +15,7 @@ import {
 } from "../prompts/systemPrompt.js";
 import {
   cleanCitationMarkers,
+  createCitationStripper,
   extractSourcesFromExecutedTools,
   filterAvailableModels,
   markModelRateLimited,
@@ -555,6 +556,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
               });
 
               let firstTokenReceived = false;
+              const citStripper = useBrowserSearchTool ? createCitationStripper() : null;
               const firstTokenTimer = setTimeout(() => {
                 if (!firstTokenReceived) {
                   groqAbortController.abort();
@@ -576,11 +578,18 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                       clearTimeout(firstTokenTimer);
                       if (useBrowserSearchTool) searchMs += Date.now() - searchStart;
                     }
-                    const cleaned = useBrowserSearchTool ? cleanCitationMarkers(rawTok) : rawTok;
+                    const cleaned = citStripper ? citStripper.push(rawTok) : rawTok;
                     if (cleaned) {
                       isAiSuccess = true;
                       emitToken(cleaned);
                     }
+                  }
+                }
+                if (citStripper && !isClosed && !clientAbortController.signal.aborted) {
+                  const leftover = citStripper.flush();
+                  if (leftover) {
+                    isAiSuccess = true;
+                    emitToken(leftover);
                   }
                 }
               } finally {

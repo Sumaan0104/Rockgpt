@@ -4,8 +4,12 @@ import katex from "katex";
 export function renderMarkdown(content: string, isStreaming = false): string {
   if (!content) return "";
 
+  const sanitizedRaw = content
+    .replace(/【[^】]*】/g, "")
+    .replace(isStreaming ? /【\d+†?[^】\n]{0,40}$/ : /(?!)/, "");
+
   // 1. Escape HTML special characters to prevent XSS before parsing markdown
-  let text = content
+  let text = sanitizedRaw
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");

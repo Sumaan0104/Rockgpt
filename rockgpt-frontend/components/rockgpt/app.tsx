@@ -1628,9 +1628,6 @@ export function RockGPTApp() {
           }
         }
         if (streamFinished) {
-          try {
-            await reader.cancel();
-          } catch {}
           break;
         }
       }
@@ -2750,15 +2747,20 @@ export function RockGPTApp() {
                       className={`msg user ${isLastUser && !isBusy ? "canedit" : ""}`}
                     >
                       {(() => {
-                        const imgUrls = Array.from(
-                          new Set([
-                            ...(m.image ? [m.image] : []),
-                            ...((m.files || m.attachments || [])
-                              .filter((f) => f?.type?.startsWith("image/") || f?.dataUrl?.startsWith("data:image/") || (f?.url && /\.(png|jpe?g|webp|gif|blob)/i.test(f.url)))
-                              .map((f) => f.dataUrl || f.url)
-                              .filter(Boolean) as string[]),
-                          ])
+                        const fileImgUrls = Array.from(
+                          new Set(
+                            (m.files || m.attachments || [])
+                              .filter(
+                                (f) =>
+                                  f?.type?.startsWith("image/") ||
+                                  f?.dataUrl?.startsWith("data:image/") ||
+                                  (f?.url && (/^blob:/i.test(f.url) || /^data:image\//i.test(f.url) || /\.(png|jpe?g|webp|gif)/i.test(f.url)))
+                              )
+                              .map((f) => f.url || f.dataUrl)
+                              .filter(Boolean) as string[]
+                          )
                         );
+                        const imgUrls = fileImgUrls.length > 0 ? fileImgUrls : m.image ? [m.image] : [];
                         if (imgUrls.length > 0) {
                           return (
                             <div className="att">

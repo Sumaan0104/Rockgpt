@@ -191,8 +191,46 @@ export function extractSourcesFromExecutedTools(executedTools: any[]): WebSource
 
 export function cleanCitationMarkers(text = ""): string {
   return String(text || "")
-    .replace(/【\d+†[^】]*】/g, "")
-    .replace(/\s+([.,;:!?])/g, "$1");
+    .replace(/【\d*†?[^】]*】/g, "")
+    .replace(/ +([.,;:!?])/g, "$1");
+}
+
+export function createCitationStripper() {
+  let pending = "";
+  return {
+    push(chunk = ""): string {
+      pending += String(chunk || "");
+      let out = "";
+      while (pending.length > 0) {
+        const open = pending.indexOf("【");
+        if (open === -1) {
+          out += pending;
+          pending = "";
+          break;
+        }
+        if (open > 0) {
+          out += pending.slice(0, open);
+          pending = pending.slice(open);
+        }
+        const close = pending.indexOf("】");
+        if (close !== -1) {
+          pending = pending.slice(close + 1);
+          continue;
+        }
+        if (pending.length > 64) {
+          out += pending;
+          pending = "";
+        }
+        break;
+      }
+      return out.replace(/【[^】]*】/g, "");
+    },
+    flush(): string {
+      const rest = pending.replace(/【[^】]*】/g, "").replace(/【\d+†[^】]*$/g, "");
+      pending = "";
+      return rest;
+    },
+  };
 }
 
 const gCooldown = globalThis as unknown as { __rockgptCooldown?: Map<string, number> };

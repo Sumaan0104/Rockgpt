@@ -3,6 +3,7 @@ import { getBackendUrl } from "./backend-auth";
 import { buildRockGptSystemPrompt } from "./system-prompt";
 import {
   cleanCitationMarkers,
+  createCitationStripper,
   extractSourcesFromExecutedTools,
   filterAvailableModels,
   getSearchCache,
@@ -646,6 +647,7 @@ export async function createChatStream({
             const reader = groqResp.body.getReader();
             const decoder = new TextDecoder();
             const stripper = createThinkStripper();
+            const citStripper = useBrowserSearch ? createCitationStripper() : null;
 
             return (async function* streamFromGroq() {
               let buffer = "";
@@ -684,9 +686,10 @@ export async function createChatStream({
                       }
                       const rawDelta = deltaObj?.content;
                       if (rawDelta) {
-                        const clean = useBrowserSearch
-                          ? cleanCitationMarkers(stripper.push(rawDelta))
-                          : stripper.push(rawDelta);
+                        const strippedThink = stripper.push(rawDelta);
+                        const clean = citStripper
+                          ? citStripper.push(strippedThink)
+                          : strippedThink;
                         if (clean) {
                           if (!streamedAny) onTiming?.({ firstTokenMs: Date.now() - startedAt, model });
                           streamedAny = true;
@@ -698,9 +701,9 @@ export async function createChatStream({
                   }
                 }
 
-                const flushed = stripper.flush();
+                const flushed = `${stripper.flush()}${citStripper ? citStripper.flush() : ""}`;
                 if (flushed) {
-                  const cleanFlush = useBrowserSearch ? cleanCitationMarkers(flushed) : flushed;
+                  const cleanFlush = citStripper ? cleanCitationMarkers(flushed) : flushed;
                   if (cleanFlush) {
                     streamedAny = true;
                     fullCollected += cleanFlush;
