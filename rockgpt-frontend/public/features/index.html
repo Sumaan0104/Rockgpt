@@ -67,7 +67,12 @@
           "@id": "https://rockgpt-ten.vercel.app/features#webpage",
           "url": "https://rockgpt-ten.vercel.app/features",
           "name": "RockGPT Features – AI Assistant & Tools",
-          "description": "Comprehensive guide to all features and cognitive tools available in RockGPT (Rock GPT).",
+          "description": "Comprehensive guide to all features and cognitive tools available in RockGPT (Rock GPT): real-time streaming, cited live web search, multi-image vision, voice input/output, and per-user privacy.",
+          "dateModified": "2026-12-17",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": [".hero h1", ".hero .lead", ".card h2", ".card p"]
+          },
           "isPartOf": {
             "@id": "https://rockgpt-ten.vercel.app/#website"
           }
@@ -251,28 +256,28 @@
 
       <div class="grid">
         <article class="card">
-          <span class="card-icon">⚡</span>
-          <h2>Real-Time Streaming Intelligence</h2>
+          <span class="card-icon">🌐</span>
+          <h2>Real-Time Streaming & Cited Web Search</h2>
           <p>
-            Experience immediate token-by-token output with near-zero latency. RockGPT streams answers dynamically so you can consume information instantly without waiting for bulk payloads.
+            Stream progressive answers over Server-Sent Events with smooth frame rendering. Automatically searches the web for current news, prices, weather, and versions—plus a manual Web search toggle and clickable source chips.
           </p>
           <ul>
-            <li>Instant time-to-first-token generation</li>
-            <li>Interactive pause and stop control</li>
-            <li>Dynamic auto-scrolling stream display</li>
+            <li>Fast, Think, and Deep reasoning modes</li>
+            <li>Live source chips (title + domain) and 10-minute query cache</li>
+            <li>Interactive Stop control & one-tap Retry on network drops</li>
           </ul>
         </article>
 
         <article class="card">
           <span class="card-icon">👁️</span>
-          <h2>Multimodal Vision & Document Analysis</h2>
+          <h2>Multi-Image Vision + Search Analysis</h2>
           <p>
-            Upload photos, diagrams, UI wireframes, PDFs, and data sheets. RockGPT extracts insights, reads code from screenshots, and solves visual problems with high accuracy.
+            Upload multiple photos, UI error screenshots, diagrams, handwritten notes, or documents. Client-side compression (up to 1600px JPEG) feeds OCR extraction, parallel web verification, and confidence-rated answers.
           </p>
           <ul>
-            <li>High-resolution image reasoning</li>
-            <li>Code extraction from UI screenshots</li>
-            <li>Text extraction from attached files</li>
+            <li>Structured OCR + product/landmark/error identification</li>
+            <li>Parallel web verification with explicit Confidence badge</li>
+            <li>Strict refusal of facial identification for private individuals</li>
           </ul>
         </article>
 
@@ -291,14 +296,14 @@
 
         <article class="card">
           <span class="card-icon">🛡️</span>
-          <h2>Enterprise Security & Two-Factor Auth</h2>
+          <h2>Per-User Privacy & Email OTP Auth</h2>
           <p>
-            Security is built into RockGPT's core. Protect your conversations with industry-standard TOTP two-factor authentication (compatible with Google Authenticator and 1Password).
+            Security is built into RockGPT's core. Sign in via Google OAuth or email/password protected by bcrypt hashing (12 rounds), single-use 6-digit email OTP verification, and HTTP-only JWT cookies.
           </p>
           <ul>
-            <li>TOTP 2FA multi-device support</li>
-            <li>Encrypted JWT session tokens</li>
-            <li>Zero user data selling or third-party sharing</li>
+            <li>Single-use 6-digit HMAC-hashed email OTPs</li>
+            <li>Strict per-user isolated MongoDB chat storage</li>
+            <li>Zero user data selling or third-party ad sharing</li>
           </ul>
         </article>
 
@@ -350,6 +355,9 @@
           <a href="/how-it-works">How It Works</a>
           <a href="/faq">FAQ</a>
           <a href="/about">About</a>
+          <a href="/security">Security</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
         </nav>
       </div>
     </footer>

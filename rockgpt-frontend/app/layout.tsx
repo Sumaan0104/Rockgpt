@@ -158,12 +158,12 @@ const JSON_LD = {
       "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#app`,
       name: "RockGPT",
-      alternateName: ["Rock GPT"],
+      alternateName: ["Rock GPT", "ROCKGPT AI"],
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web, iOS, Android, Windows, macOS",
       url: `${SITE_URL}/`,
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
-      dateModified: "2026-12-10",
+      dateModified: "2026-12-17",
       isAccessibleForFree: true,
       author: {
         "@type": "Person",
@@ -177,6 +177,65 @@ const JSON_LD = {
       featureList:
         "Real-time SSE AI streaming, Live Web Search with source citations, Multi-image Vision Inspection & Search, Fast/Think/Deep reasoning modes, Document upload, Markdown & LaTeX rendering, Encrypted 6-digit OTP authentication",
     },
+    {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/#webpage`,
+      url: `${SITE_URL}/`,
+      name: "RockGPT – Official AI Assistant & Workspace by Suman Mansuri",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#app` },
+      dateModified: "2026-12-17",
+      speakable: {
+        "@type": "SpeakableSpecification",
+        cssSelector: ["#aeo-summary", ".aeo-answer", "h1"],
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "What is RockGPT (Rock GPT)?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "RockGPT (also written as Rock GPT) is an ultra-fast, privacy-first AI assistant and cognitive workspace engineered by Suman Mansuri featuring real-time streaming chat, cited live web search, multi-image vision analysis, software engineering, and LaTeX math reasoning.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Is RockGPT free to use?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. RockGPT offers a free tier with an instant preview on first visit and free account access via email OTP or Google Sign-In, alongside optional Plus and Pro plans.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Does RockGPT support live web search and source citations?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. RockGPT automatically runs live web search for time-sensitive queries (news, prices, weather, software versions, current officials) and supports a manual Web search toggle in the composer menu, rendering clickable source chips below answers.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can RockGPT analyze photos and screenshots?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Users can upload multiple photos, product labels, plants, food, landmarks, error screenshots, or handwritten notes. RockGPT extracts visible text, runs verifying web searches, and provides cited explanations with an explicit confidence level without identifying private individuals from faces.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "How does RockGPT secure accounts and chat history?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "RockGPT hashes passwords with bcrypt (12 salt rounds), verifies signups and password resets via 6-digit single-use HMAC-hashed OTPs, issues HTTP-only session cookies, and strictly isolates MongoDB chat histories per authenticated user ID.",
+          },
+        },
+      ],
+    },
   ],
 };
 
@@ -189,7 +248,11 @@ export default function RootLayout({
     <html lang="en" className={instrumentSans.variable} suppressHydrationWarning>
       <head>
         <link rel="preload" as="image" href="/assets/logo-lg.webp?v=20261125" fetchPriority="high" />
+        <link rel="preload" as="image" href="/assets/logo-sm.webp?v=20261125" fetchPriority="high" />
+        <link rel="dns-prefetch" href="https://rockgpt.onrender.com" />
+        <link rel="preconnect" href="https://rockgpt.onrender.com" crossOrigin="anonymous" />
         <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
+        <link rel="alternate" type="text/plain" title="LLMs Full Reference" href="/llms-full.txt" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}

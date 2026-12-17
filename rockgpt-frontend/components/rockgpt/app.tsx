@@ -632,6 +632,12 @@ export function RockGPTApp() {
   const streamShownLenRef = useRef(0);
   const streamDoneRef = useRef(false);
   const streamRafRef = useRef<number | null>(null);
+  const userRef = useRef<UserData | null>(null);
+  const settingsSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Toast Dispatcher
   const showToast = useCallback((msg: string, act?: { label: string; fn: () => void }) => {
@@ -766,7 +772,7 @@ export function RockGPTApp() {
     };
 
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 900);
+    const watchdog = setTimeout(done, 680);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -787,7 +793,7 @@ export function RockGPTApp() {
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 540,
+          duration: 420,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -840,7 +846,7 @@ export function RockGPTApp() {
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 2800);
+      }, 1750);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -863,8 +869,8 @@ export function RockGPTApp() {
         }
         const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
         const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
-        const targetShowMs = isAppMode ? 1050 : 1120;
-        const dur = forceIntro ? 950 : Math.max(420, Math.min(960, targetShowMs - bootElapsed));
+        const targetShowMs = isAppMode ? 560 : 620;
+        const dur = forceIntro ? 620 : Math.max(320, Math.min(620, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -1007,40 +1013,6 @@ export function RockGPTApp() {
     [openAuthModal]
   );
 
-  // Fetch Session & Persistent Chats
-  const fetchSession = useCallback(async () => {
-    let serverGuest: { remainingSeconds?: number; expired?: boolean } | undefined;
-    try {
-      const res = await apiFetch("/api/me");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.guest) serverGuest = data.guest;
-        if (data.user) {
-          setUser(data.user);
-          setGuestTimeLeft(null);
-          setSessionEndedNotice(false);
-          try {
-            localStorage.removeItem("rockgpt_guest_started_at");
-          } catch {}
-          if (data.user.settings) {
-            updateSettings({
-              instr: data.user.settings.instructions || "",
-              fast: !!data.user.settings.fast,
-              size: data.user.settings.textSize || "m",
-            });
-            if (data.user.settings.mode === "fast" || data.user.settings.mode === "think" || data.user.settings.mode === "deep") {
-              setAiMode(data.user.settings.mode);
-            } else if (data.user.settings.fast !== undefined) {
-              setAiMode(data.user.settings.fast ? "fast" : "think");
-            }
-          }
-          return;
-        }
-      }
-    } catch {}
-    initGuestTimer(serverGuest);
-  }, [apiFetch, updateSettings, initGuestTimer]);
-
   const fetchChats = useCallback(
     async (q = "", cursor = "") => {
       try {
@@ -1049,7 +1021,7 @@ export function RockGPTApp() {
         if (q.trim()) params.set("q", q.trim());
         if (cursor) params.set("cursor", cursor);
         const res = await apiFetch(`/api/chats?${params.toString()}`);
-        if (res.status === 401 && user) {
+        if (res.status === 401 && userRef.current) {
           setUser(null);
           openAuthModal("in", "Your session expired. Please sign in again.");
           return;
@@ -1069,8 +1041,60 @@ export function RockGPTApp() {
         }
       } catch {}
     },
-    [apiFetch]
+    [apiFetch, openAuthModal]
   );
+
+  // Fetch Session & Persistent Chats + Server Settings (never triggers wasted /api/chats for guests)
+  const fetchSession = useCallback(async () => {
+    let serverGuest: { remainingSeconds?: number; expired?: boolean } | undefined;
+    try {
+      const res = await apiFetch("/api/me");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.guest) serverGuest = data.guest;
+        if (data.user) {
+          userRef.current = data.user;
+          setUser(data.user);
+          setGuestTimeLeft(null);
+          setSessionEndedNotice(false);
+          try {
+            localStorage.removeItem("rockgpt_guest_started_at");
+          } catch {}
+          if (data.user.settings) {
+            updateSettings({
+              instr: data.user.settings.instructions || "",
+              fast: !!data.user.settings.fast,
+              size: data.user.settings.textSize || "m",
+            });
+            if (data.user.settings.mode === "fast" || data.user.settings.mode === "think" || data.user.settings.mode === "deep") {
+              setAiMode(data.user.settings.mode);
+            } else if (data.user.settings.fast !== undefined) {
+              setAiMode(data.user.settings.fast ? "fast" : "think");
+            }
+          }
+          // Load persistent MongoDB chats + synced settings in parallel without blocking initial mount
+          fetchChats();
+          fetch("/api/me/settings", { credentials: "include" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((sData) => {
+              const sv = sData?.settings;
+              if (!sv) return;
+              updateSettings({
+                instr: sv.instructions || "",
+                fast: !!sv.fast,
+                size: sv.textSize || "m",
+              });
+              if (sv.mode === "fast" || sv.mode === "think" || sv.mode === "deep") {
+                setAiMode(sv.mode);
+              }
+            })
+            .catch(() => {});
+          return;
+        }
+      }
+    } catch {}
+    initGuestTimer(serverGuest);
+  }, [apiFetch, updateSettings, initGuestTimer, fetchChats]);
 
   useEffect(() => {
     // Register static-shell service worker for instant PWA app launch
@@ -1080,11 +1104,13 @@ export function RockGPTApp() {
     // Background Render warm-up ping on page load to eliminate cold-start delay
     fetch("/api/health?warm=1").catch(() => {});
     fetchSession();
-    fetchChats();
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
       const errParam = sp.get("error");
       const authParam = sp.get("auth");
+      if (sp.get("search") === "1") {
+        setWebSearchEnabled(true);
+      }
       if (errParam) {
         const errorMap: Record<string, string> = {
           google_not_configured: "Google Sign-In is currently unavailable. Please sign in with email and password.",
@@ -1102,9 +1128,11 @@ export function RockGPTApp() {
       } else if (authParam === "google_success") {
         showToast("Signed in with Google!");
         window.history.replaceState({}, "", window.location.pathname);
+      } else if (sp.get("new") === "1" || sp.get("search") === "1") {
+        window.history.replaceState({}, "", window.location.pathname);
       }
     }
-  }, [fetchSession, fetchChats, openAuthModal, showToast]);
+  }, [fetchSession, openAuthModal, showToast]);
 
   // Debounced server + local search query sync when signed in
   useEffect(() => {
@@ -1445,7 +1473,13 @@ export function RockGPTApp() {
             setIsThinking(false);
           }
           const backlog = target.length - shown;
-          const step = Math.max(6, Math.min(64, Math.ceil(backlog / 3)));
+          const step = streamDoneRef.current
+            ? Math.max(3, Math.min(20, Math.ceil(backlog / 10)))
+            : backlog > 700
+            ? Math.min(18, Math.ceil(backlog / 14))
+            : backlog > 240
+            ? Math.min(9, Math.ceil(backlog / 16))
+            : Math.max(2, Math.min(5, Math.ceil(backlog / 18)));
           const nextLen = Math.min(target.length, shown + step);
           streamShownLenRef.current = nextLen;
           const visibleText = target.slice(0, nextLen);
@@ -1791,6 +1825,11 @@ export function RockGPTApp() {
       showToast("Voice input not supported in this browser");
       return;
     }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
     if (micRecRef.current) {
       try {
         micRecRef.current.stop();
@@ -1804,10 +1843,10 @@ export function RockGPTApp() {
       rec.interimResults = true;
       rec.continuous = false;
       rec.lang = navigator.language || "en-US";
-      const base = inputValue;
+      const base = inputValue.trim();
       rec.onresult = (e: any) => {
-        const transcript = [...e.results].map((r: any) => r[0].transcript).join("");
-        setInputValue((base ? `${base} ` : "") + transcript);
+        const transcript = [...e.results].map((r: any) => r[0].transcript).join("").trim();
+        setInputValue(base ? `${base} ${transcript}` : transcript);
         if (textareaRef.current) {
           textareaRef.current.style.height = "auto";
           textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
@@ -1822,6 +1861,12 @@ export function RockGPTApp() {
         setIsRecording(false);
         if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") {
           showToast("Microphone access denied. Enable mic permission.");
+        } else if (ev?.error === "no-speech") {
+          showToast("Didn't catch speech. Tap mic to try again.");
+        } else if (ev?.error === "audio-capture") {
+          showToast("No microphone found on this device.");
+        } else if (ev?.error && ev.error !== "aborted") {
+          showToast("Voice recognition interrupted. Please try again.");
         }
       };
       rec.start();
@@ -2019,10 +2064,13 @@ export function RockGPTApp() {
 
   // Google OAuth popup + redirect fallback handler
   const handleGoogleSignIn = async () => {
+    if (authLoading) return;
     setAuthError(null);
     setAuthLoading(true);
     try {
-      const cfgRes = await fetch("/api/auth/google?mode=config");
+      const cfgRes = await fetch("/api/auth/google?mode=config", {
+        signal: AbortSignal.timeout(8000),
+      });
       const cfg = await cfgRes.json().catch(() => ({}));
       if (!cfg?.configured || !cfg?.clientId) {
         setAuthError("Google Sign-In is currently unavailable. Please sign in with email.");
@@ -2319,7 +2367,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.14 + i * 0.032}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${0.08 + i * 0.025}s` }}>{c}</i>
                 </span>
               ))}
             </div>
@@ -3925,11 +3973,16 @@ export function RockGPTApp() {
               const val = e.target.value;
               updateSettings({ instr: val });
               if (user) {
-                fetch("/api/me/settings", {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ instructions: val }),
-                }).catch(() => {});
+                if (settingsSaveTimerRef.current) {
+                  clearTimeout(settingsSaveTimerRef.current);
+                }
+                settingsSaveTimerRef.current = setTimeout(() => {
+                  fetch("/api/me/settings", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ instructions: val }),
+                  }).catch(() => {});
+                }, 450);
               }
             }}
           />
@@ -4165,13 +4218,20 @@ export function RockGPTApp() {
         ))}
       </div>
 
-      {/* ═══ 7. SEMANTIC CRAWLER & NO-JS FALLBACK SUMMARY (SEO + GEO) ═══ */}
+      {/* ═══ 7. SEMANTIC CRAWLER, SEO, GEO & AEO FALLBACK SUMMARY ═══ */}
       <noscript>
-        <section style={{ padding: "32px 20px", maxWidth: "760px", margin: "0 auto", color: "#f3f3f3", background: "#0d0d0d", fontFamily: "system-ui, sans-serif" }}>
-          <h1>RockGPT — AI Assistant &amp; Workspace by Suman Mansuri</h1>
-          <p>
-            RockGPT (Rock GPT) is a fast, privacy-first artificial intelligence assistant supporting real-time SSE streaming,
-            live cited web search, multi-image vision analysis, software engineering, mathematics (LaTeX), and document inspection.
+        <section id="aeo-summary" style={{ padding: "32px 20px", maxWidth: "760px", margin: "0 auto", color: "#f3f3f3", background: "#0d0d0d", fontFamily: "system-ui, sans-serif" }}>
+          <h1>RockGPT — Official AI Assistant &amp; Workspace by Suman Mansuri</h1>
+          <p className="aeo-answer">
+            RockGPT (Rock GPT) is a fast, privacy-first artificial intelligence assistant engineered by Suman Mansuri for
+            real-time SSE streaming conversations, live cited web search, multi-image vision analysis, software engineering,
+            LaTeX math, and document inspection.
+          </p>
+          <h2>What can RockGPT do?</h2>
+          <p className="aeo-answer">
+            RockGPT supports Fast, Think, and Deep reasoning modes, automatic and manual live web search with clickable source
+            chips, compressed multi-image vision inspection with confidence levels, encrypted 6-digit email OTP authentication,
+            Google Sign-In, and strictly per-user isolated MongoDB chat history.
           </p>
           <nav aria-label="RockGPT Resources">
             <ul>
@@ -4184,6 +4244,7 @@ export function RockGPTApp() {
               <li><a href="/privacy">Privacy Policy</a></li>
               <li><a href="/terms">Terms of Service</a></li>
               <li><a href="/llms.txt">AI Engine Context (llms.txt)</a></li>
+              <li><a href="/llms-full.txt">Full Technical Reference (llms-full.txt)</a></li>
             </ul>
           </nav>
         </section>

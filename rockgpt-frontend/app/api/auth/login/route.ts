@@ -5,7 +5,6 @@ import { globalStore } from "@/lib/store";
 import { proxyAuthRequest } from "@/lib/backend-auth";
 import { generateUUID } from "@/lib/utils";
 import { getClientIp, sanitizePayload } from "@/lib/security";
-import { hash } from "bcrypt-ts";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Invalid email address").max(255),
@@ -60,13 +59,12 @@ export async function POST(request: Request) {
       const data = backendResult.data;
       const bUser = data.user;
       const userId = bUser?.id || generateUUID();
-      const localHash = await hash(password, 12);
 
       const userRecord = {
         id: userId,
         email: bUser?.email || normalizedEmail,
         name: bUser?.name || "User",
-        password_hash: localHash,
+        password_hash: null,
         avatar_url: bUser?.avatar_url || null,
         theme: "dark",
         created_at: new Date(),

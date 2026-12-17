@@ -257,97 +257,108 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
     let userCustomInstructions = typeof instructions === "string" ? instructions.trim() : "";
     let effectiveFast = resolvedMode === "fast";
 
-    // Parallel DB work: fetch user settings & resolve/create chat
+    // Apply settings already attached by authMiddleware without waiting on a duplicate User.findById roundtrip
+    if (req.user?.settings) {
+      if (!userCustomInstructions && req.user.settings.instructions) {
+        userCustomInstructions = String(req.user.settings.instructions).trim();
+      }
+      if (!mode && typeof req.user.settings.fast === "boolean") {
+        effectiveFast = req.user.settings.fast;
+      }
+    }
+
+    // Parallel DB work: resolve/create chat and save user message concurrently while Groq starts immediately
     const dbStart = Date.now();
     const trimmedInput = trimHistoryWithSummary(messages, { maxRecent: 10 });
     const lastMessage = trimmedInput[trimmedInput.length - 1];
 
-    const settingsPromise =
+    const userObjectId =
       req.user && mongoose.Types.ObjectId.isValid(req.user._id)
-        ? User.findById(req.user._id)
-            .select("settings")
-            .lean()
-            .catch(() => null)
-        : Promise.resolve(null);
+        ? new mongoose.Types.ObjectId(req.user._id)
+        : null;
+    const validHintChatId =
+      userObjectId && chatId && mongoose.Types.ObjectId.isValid(chatId) ? String(chatId) : null;
+    if (validHintChatId) {
+      res.setHeader("X-Chat-Id", validHintChatId);
+    }
 
     let targetChat = null;
-    let userSavePromise = null;
+    let emittedChatId = false;
 
-    if (req.user && mongoose.Types.ObjectId.isValid(req.user._id)) {
-      const userObjectId = new mongoose.Types.ObjectId(req.user._id);
-      const chatLookupPromise = (async () => {
-        if (chatId && mongoose.Types.ObjectId.isValid(chatId)) {
-          const objId = new mongoose.Types.ObjectId(chatId);
-          const found = await Chat.findOne({ _id: objId, userId: userObjectId, deletedAt: null });
-          if (found) return found;
-        }
-        if (lastMessage) {
-          const titleText = (typeof lastMessage.content === "string" ? lastMessage.content : "New Conversation")
-            .slice(0, 60)
-            .trim();
-          const now = new Date();
-          return await Chat.create({
-            userId: userObjectId,
-            title: titleText || "New Chat",
-            pinned: false,
-            deletedAt: null,
-            lastMessageAt: now,
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-        return null;
-      })();
-
-      const [uDoc, resolvedChat] = await Promise.all([settingsPromise, chatLookupPromise]);
-      if (uDoc?.settings) {
-        if (!userCustomInstructions && uDoc.settings.instructions) {
-          userCustomInstructions = uDoc.settings.instructions.trim();
-        }
-        if (!mode && typeof uDoc.settings.fast === "boolean") {
-          effectiveFast = uDoc.settings.fast;
-        }
-      }
-      targetChat = resolvedChat;
-      if (targetChat) {
-        res.setHeader("X-Chat-Id", targetChat._id.toString());
-        if (lastMessage && lastMessage.role === "user") {
-          const saveNow = new Date();
-          userSavePromise = Promise.all([
-            Message.create({
-              chatId: targetChat._id,
-              conversationId: targetChat._id,
+    const chatLookupPromise = userObjectId
+      ? (async () => {
+          if (validHintChatId) {
+            const objId = new mongoose.Types.ObjectId(validHintChatId);
+            const found = await Chat.findOne({ _id: objId, userId: userObjectId, deletedAt: null });
+            if (found) return found;
+          }
+          if (lastMessage) {
+            const titleText = (typeof lastMessage.content === "string" ? lastMessage.content : "New Conversation")
+              .slice(0, 60)
+              .trim();
+            const now = new Date();
+            return await Chat.create({
               userId: userObjectId,
-              role: "user",
-              content: typeof lastMessage.content === "string" ? lastMessage.content : "",
-              attachments: (lastMessage.attachments || []).map((a) => ({
-                name: a.name || "",
-                type: a.type || "",
-                url: a.url || "",
-              })),
-              status: "complete",
-              createdAt: saveNow,
-            }),
-            Chat.updateOne({ _id: targetChat._id }, { $set: { lastMessageAt: saveNow, updatedAt: saveNow } }).catch(
-              () => {}
-            ),
-          ]).catch((e) => console.warn("Async user msg save warning:", e.message));
-        }
-      }
-    } else {
-      await settingsPromise;
-    }
+              title: titleText || "New Chat",
+              pinned: false,
+              deletedAt: null,
+              lastMessageAt: now,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+          return null;
+        })().catch((e) => {
+          console.warn("Parallel chat lookup warning:", e.message);
+          return null;
+        })
+      : Promise.resolve(null);
+
+    const userSavePromise =
+      userObjectId && lastMessage && lastMessage.role === "user"
+        ? chatLookupPromise
+            .then(async (resolvedChat) => {
+              if (!resolvedChat) return null;
+              const saveNow = new Date();
+              await Promise.all([
+                Message.create({
+                  chatId: resolvedChat._id,
+                  conversationId: resolvedChat._id,
+                  userId: userObjectId,
+                  role: "user",
+                  content: typeof lastMessage.content === "string" ? lastMessage.content : "",
+                  attachments: (lastMessage.attachments || []).map((a) => ({
+                    name: a.name || "",
+                    type: a.type || "",
+                    url: a.url || "",
+                  })),
+                  status: "complete",
+                  createdAt: saveNow,
+                }),
+                Chat.updateOne({ _id: resolvedChat._id }, { $set: { lastMessageAt: saveNow, updatedAt: saveNow } }).catch(
+                  () => {}
+                ),
+              ]);
+              return resolvedChat;
+            })
+            .catch((e) => {
+              console.warn("Async user msg save warning:", e.message);
+              return null;
+            })
+        : chatLookupPromise;
+
     dbSetupMs = Date.now() - dbStart;
 
-    // Set immediate SSE headers
+    // Set immediate SSE headers without stalling on MongoDB roundtrips
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders();
 
-    if (targetChat && !isClosed) {
-      res.write(`data: ${JSON.stringify({ chatId: targetChat._id.toString() })}\n\n`);
+    if (validHintChatId && !isClosed) {
+      emittedChatId = true;
+      res.write(`data: ${JSON.stringify({ chatId: validHintChatId })}\n\n`);
     }
 
     const lastUserText =
@@ -366,6 +377,11 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
     if (hasPersonalOrSecurityConcern(lastUserText)) {
       fullAssistantResponse = SECURITY_CONCERN_REFUSAL;
       res.write(`data: ${JSON.stringify({ token: SECURITY_CONCERN_REFUSAL })}\n\n`);
+      targetChat = await chatLookupPromise;
+      if (targetChat && !emittedChatId && !isClosed) {
+        emittedChatId = true;
+        res.write(`data: ${JSON.stringify({ chatId: targetChat._id.toString() })}\n\n`);
+      }
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
       return;
@@ -387,6 +403,8 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       mode: resolvedMode,
       userQuery: lastUserText,
       instructions: userCustomInstructions,
+      useWebSearch: searchDecision.useSearch,
+      hasMedia,
     });
 
     let isAiSuccess = false;
@@ -673,9 +691,11 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       }
     }
 
-    // 3. Always persist assistant reply (including partial/stopped/error midway!)
-    if (userSavePromise) {
-      await userSavePromise;
+    // 3. Ensure parallel chat lookup & user save finish, emit chatId if newly created, and persist assistant reply
+    targetChat = (await userSavePromise) || (await chatLookupPromise);
+    if (targetChat && !emittedChatId && !isClosed) {
+      emittedChatId = true;
+      res.write(`data: ${JSON.stringify({ chatId: targetChat._id.toString() })}\n\n`);
     }
     if (targetChat && fullAssistantResponse.trim()) {
       try {

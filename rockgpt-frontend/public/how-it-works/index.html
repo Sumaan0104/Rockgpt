@@ -66,30 +66,35 @@
           "@type": "HowTo",
           "@id": "https://rockgpt-ten.vercel.app/how-it-works#webpage",
           "name": "How to Use RockGPT (Rock GPT) for High-Performance AI Assistance",
-          "description": "Step-by-step guide explaining how RockGPT ingests prompts, streams tokens, and processes multimodal inputs.",
+          "description": "Step-by-step guide explaining how RockGPT ingests prompts and images, checks live web search, streams tokens smoothly, and secures chats.",
+          "dateModified": "2026-12-17",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": [".hero h1", ".hero p", ".step-content h3", ".step-content p"]
+          },
           "isPartOf": {
             "@id": "https://rockgpt-ten.vercel.app/#website"
           },
           "step": [
             {
               "@type": "HowToStep",
-              "name": "1. Input Query or Attachment",
-              "text": "Provide a question, code snippet, photo, or document in the floating capsule composer."
+              "name": "1. Input Query, Voice, or Images",
+              "text": "Ask in English, Hindi, Gujarati, or Hinglish, dictate via microphone, or attach client-resized images and documents in the composer."
             },
             {
               "@type": "HowToStep",
-              "name": "2. Neural Context Processing",
-              "text": "The engine processes conversation context and synthesizes multimodal inputs."
+              "name": "2. Smart Routing & Parallel Web Search",
+              "text": "RockGPT selects Fast, Think, or Deep reasoning mode and automatically runs cited web search (or vision OCR + search) when fresh facts are needed."
             },
             {
               "@type": "HowToStep",
-              "name": "3. Real-Time Token Streaming",
-              "text": "Tokens stream progressively over Server-Sent Events with instant rendering."
+              "name": "3. Real-Time Smooth Token Streaming",
+              "text": "Tokens stream over Server-Sent Events with smooth progressive rendering and clickable source chips."
             },
             {
               "@type": "HowToStep",
-              "name": "4. Actionable Markdown & Code",
-              "text": "Format, copy, or read aloud code and text answers directly in the chat interface."
+              "name": "4. Actionable Markdown, Code & Audio",
+              "text": "Inspect syntax-highlighted code, KaTeX math, or listen aloud directly in the workspace."
             }
           ]
         },
@@ -322,9 +327,9 @@
         <div class="step-item">
           <div class="step-num">5</div>
           <div class="step-content">
-            <h3>Secure Local & Cloud Persistence</h3>
+            <h3>Isolated Cloud Persistence & Security</h3>
             <p>
-              Conversations are stored reliably. Free tier users enjoy instant local storage without required registration, while signed-in members have encrypted cloud synchronization with optional two-factor authentication (2FA).
+              Conversations persist reliably. Guests can preview immediately, while signed-in members get per-user isolated MongoDB Atlas chat synchronization protected by bcrypt hashing, 6-digit email OTP verification, and HTTP-only JWT cookies.
             </p>
           </div>
         </div>
@@ -354,6 +359,9 @@
           <a href="/how-it-works">How It Works</a>
           <a href="/faq">FAQ</a>
           <a href="/about">About</a>
+          <a href="/security">Security</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
         </nav>
       </div>
     </footer>

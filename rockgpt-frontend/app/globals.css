@@ -104,7 +104,7 @@ html:not(.reveal) .hbrand span {
 
 html.reveal .hbrand span {
   opacity: 1;
-  transition: opacity 0.45s var(--out) 0.15s;
+  transition: opacity 0.28s var(--out) 0.04s;
 }
 
 @keyframes spin {
@@ -822,11 +822,11 @@ header {
 }
 
 #empty > * {
-  animation: rise 0.65s var(--out) both;
+  animation: rise 0.36s var(--out) both;
 }
 
 #empty h2 {
-  animation-delay: 0.1s;
+  animation-delay: 0.04s;
 }
 
 html:not(.reveal) #empty *,
@@ -837,7 +837,7 @@ html:not(.reveal) #dock * {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
 }
 
@@ -853,7 +853,7 @@ html:not(.reveal) #dock * {
   padding: 0;
   background: transparent;
   border: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.22s ease;
 }
 
 .chip {
@@ -869,12 +869,12 @@ html:not(.reveal) #dock * {
   color: var(--sub);
   cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.25s var(--spring);
-  animation: rise 0.6s var(--out) both;
+  animation: rise 0.3s var(--out) both;
 }
 
-.chip:nth-child(1) { animation-delay: 0.2s; }
-.chip:nth-child(2) { animation-delay: 0.28s; }
-.chip:nth-child(3) { animation-delay: 0.36s; }
+.chip:nth-child(1) { animation-delay: 0.02s; }
+.chip:nth-child(2) { animation-delay: 0.06s; }
+.chip:nth-child(3) { animation-delay: 0.1s; }
 
 .chip svg {
   width: 16px;
@@ -1095,11 +1095,28 @@ html:not(.reveal) #dock * {
   word-break: normal;
   width: 100%;
   padding-top: 2px;
+  transition: opacity 0.22s ease;
 }
 
 .body > div {
   min-width: 0;
   max-width: 100%;
+  animation: replyFadeIn 0.26s var(--out) both;
+}
+
+@keyframes replyFadeIn {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.body p, .body ul, .body ol, .body pre, .body blockquote, .body table {
+  transition: opacity 0.2s ease;
 }
 
 .body p {
@@ -1741,11 +1758,12 @@ footer {
   padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
   position: relative;
   z-index: 2;
-  transition: opacity 0.55s ease 0.08s;
+  transition: opacity 0.26s var(--out) 0.02s, transform 0.28s var(--out) 0.02s;
 }
 
 html:not(.reveal) footer {
   opacity: 0;
+  transform: translateY(8px);
 }
 
 #app.is-empty footer {
@@ -2231,7 +2249,7 @@ textarea::placeholder {
 }
 
 #intro.go #iGlow {
-  animation: introGlowBloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: introGlowBloom 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes introGlowBloom {
@@ -2241,7 +2259,7 @@ textarea::placeholder {
   }
   55% {
     opacity: 1;
-    transform: scale(1.12);
+    transform: scale(1.1);
   }
   100% {
     opacity: 0.72;
@@ -2252,7 +2270,7 @@ textarea::placeholder {
 #intro.fly #iGlow {
   opacity: 0;
   transform: scale(0.75);
-  transition: opacity 0.28s ease-out, transform 0.32s ease-out;
+  transition: opacity 0.22s ease-out, transform 0.26s ease-out;
 }
 
 #iIcon {
@@ -2268,7 +2286,7 @@ textarea::placeholder {
 }
 
 #intro.go #iIcon {
-  animation: introLogoReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: introLogoReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes introLogoReveal {
@@ -2339,7 +2357,7 @@ textarea::placeholder {
   display: inline-block;
   font-style: normal;
   transform: translateY(115%);
-  animation: introLetterUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: introLetterUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes introLetterUp {
@@ -2365,32 +2383,32 @@ html.landed #intro,
 
 #intro.fly #iBg {
   opacity: 0;
-  transition: opacity 0.48s 0.04s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.36s 0.02s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #intro.fly #word {
   opacity: 0;
   transform: translateX(-8px);
-  transition: opacity 0.3s ease, transform 0.35s var(--out);
+  transition: opacity 0.24s ease, transform 0.28s var(--out);
 }
 
 .sin > * {
-  transition: opacity 0.8s var(--out), transform 0.8s var(--out);
+  transition: opacity 0.32s var(--out), transform 0.32s var(--out);
 }
 
 .sin > .stop {
   transform: none !important;
 }
 
-.sin > *:nth-child(2) { transition-delay: 0.06s; }
-.sin > *:nth-child(3) { transition-delay: 0.12s; }
-.sin > *:nth-child(4) { transition-delay: 0.18s; }
-.sin > *:nth-child(5) { transition-delay: 0.24s; }
-.sin > *:nth-child(6) { transition-delay: 0.3s; }
+.sin > *:nth-child(2) { transition-delay: 0.03s; }
+.sin > *:nth-child(3) { transition-delay: 0.06s; }
+.sin > *:nth-child(4) { transition-delay: 0.09s; }
+.sin > *:nth-child(5) { transition-delay: 0.12s; }
+.sin > *:nth-child(6) { transition-delay: 0.15s; }
 
 html:not(.reveal) .sin > * {
   opacity: 0;
-  transform: translateX(-12px);
+  transform: translateX(-10px);
 }
 
 html:not(.reveal) .sin > .stop {
@@ -2399,7 +2417,7 @@ html:not(.reveal) .sin > .stop {
 }
 
 header > * {
-  transition: opacity 0.8s var(--out) 0.12s, background 0.2s, color 0.2s, transform 0.2s, border-color 0.25s;
+  transition: opacity 0.28s var(--out) 0.03s, background 0.2s, color 0.2s, transform 0.2s, border-color 0.25s;
 }
 
 html:not(.reveal) header > * {

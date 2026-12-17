@@ -27,7 +27,7 @@ export default function SecurityPolicyPage() {
 
         <article className="policy-body">
           <h1>Security &amp; AI Safety Architecture</h1>
-          <p className="policy-updated">Last updated: November 25, 2026 · Engineered by Suman Mansuri</p>
+          <p className="policy-updated">Last updated: December 17, 2026 · Engineered by Suman Mansuri</p>
 
           <section>
             <h2>1. Authentication &amp; Credential Protection</h2>
@@ -62,6 +62,17 @@ export default function SecurityPolicyPage() {
               exploitation material, refusing such queries immediately with a security and privacy notice.
             </p>
           </section>
+
+          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: "13px" }}>
+            <a href="/">Home</a>
+            <a href="/rock-gpt">What is Rock GPT?</a>
+            <a href="/features">Features</a>
+            <a href="/how-it-works">How It Works</a>
+            <a href="/faq">FAQ</a>
+            <a href="/about">About</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+          </nav>
         </article>
       </div>
     </main>

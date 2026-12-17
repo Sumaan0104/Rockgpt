@@ -66,6 +66,9 @@ export const chatRateLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// In-memory write-through usage cache avoids blocking every first chat token on a synchronous MongoDB roundtrip
+const usageCache = new Map();
+
 /**
  * dailyUsageLimit — Check and increment daily usage count in MongoDB
  * SEC-05: Rate-limit guests strictly by req.ip (never trust client headers)
@@ -88,25 +91,39 @@ export async function dailyUsageLimit(req, res, next) {
     // SEC-05: Strict IP rate-limiting for guests via Express trusted proxy
     const clientKey = user ? `user_${user._id}` : `ip_${req.ip || "unknown"}`;
     const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
-
-    // Skip DB write if Atlas isn't connected so chat requests never stall on 10s Mongoose buffer timeouts
-    if (mongoose.connection.readyState !== 1) return next();
-
+    const cacheKey = `${clientKey}:${today}`;
     const maxAllowed = user ? 500 : 100; // Generous 500 messages for registered free users, 100 for guests
 
-    const usageRecord = await Usage.findOneAndUpdate(
-      { key: clientKey, date: today },
-      { $inc: { count: 1 } },
-      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
-    );
-
-    if (usageRecord.count > maxAllowed) {
+    const cached = usageCache.get(cacheKey);
+    if (cached && cached.count >= maxAllowed) {
       return res.status(429).json({
         error: `Daily limit of ${maxAllowed} messages reached. Upgrade your plan to Plus or Pro for unlimited access.`,
         limitReached: true,
         limit: maxAllowed,
-        count: usageRecord.count,
+        count: cached.count,
       });
+    }
+
+    if (usageCache.size > 4000) {
+      const oldestKey = usageCache.keys().next().value;
+      if (oldestKey) usageCache.delete(oldestKey);
+    }
+    const optimisticCount = (cached?.count || 0) + 1;
+    usageCache.set(cacheKey, { count: optimisticCount, updatedAt: Date.now() });
+
+    // Skip DB write if Atlas isn't connected so chat requests never stall on 10s Mongoose buffer timeouts
+    if (mongoose.connection.readyState === 1) {
+      Usage.findOneAndUpdate(
+        { key: clientKey, date: today },
+        { $inc: { count: 1 } },
+        { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+      )
+        .then((usageRecord) => {
+          if (usageRecord && typeof usageRecord.count === "number") {
+            usageCache.set(cacheKey, { count: usageRecord.count, updatedAt: Date.now() });
+          }
+        })
+        .catch(() => {});
     }
 
     next();

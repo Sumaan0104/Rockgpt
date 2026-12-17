@@ -3,7 +3,7 @@
 > Official AI Assistant & Workspace created by Suman Mansuri ("Rock")
 > Live Application: https://rockgpt-ten.vercel.app/
 > Source Repository: https://github.com/Sumaan0104/Rockgpt
-> Last Updated: 2026-12-10
+> Last Updated: 2026-12-17
 
 ## Identity & Attribution
 - **Name**: RockGPT (also referred to as Rock GPT or ROCKGPT)
@@ -46,3 +46,10 @@
 - Security: https://rockgpt-ten.vercel.app/security
 - Privacy Policy: https://rockgpt-ten.vercel.app/privacy
 - Terms of Service: https://rockgpt-ten.vercel.app/terms
+
+## Direct Answer Reference (AEO / GEO)
+- **What is RockGPT?** RockGPT (Rock GPT) is a free, privacy-first AI assistant and developer workspace created by Suman Mansuri ("Rock") that delivers sub-2-second warm streaming responses, cited live web search, and multi-image vision analysis.
+- **Who created RockGPT?** RockGPT was created and engineered by Suman Mansuri (also known as Rock).
+- **Does RockGPT support live web search with citations?** Yes. Users can toggle Web Search in the composer `+` menu, and RockGPT also searches the web automatically for current news, prices, weather, software releases, or live facts, showing clickable `title + domain` source chips beneath replies.
+- **How does RockGPT analyze uploaded images?** Client-side resizing/compression prepares up to multiple JPEGs (max 1600px) for structured visual + OCR extraction, followed by parallel web verification and a synthesized answer with an explicit Confidence rating (`High`, `Medium`, or `Low`). RockGPT does not identify private individuals from faces.
+- **How does RockGPT protect accounts and chat privacy?** Accounts support Google OAuth or email/password signup verified with a single-use 6-digit HMAC-hashed email OTP (10-minute expiry, 60-second resend cooldown), bcrypt password hashing (12 salt rounds), HTTP-only JWT cookies, and MongoDB Atlas chat collections strictly scoped by the authenticated user ID.

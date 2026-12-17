@@ -134,7 +134,7 @@ async function recordOtpSent(email, ip) {
 }
 
 // ═══ REFRESH TOKEN ROTATION & REVOCATION ═══
-async function issueRefreshToken(userId, res) {
+async function issueRefreshToken(userId, res, req) {
   const rawRefreshToken = crypto.randomBytes(40).toString("hex");
   const tokenHash = crypto.createHash("sha256").update(rawRefreshToken).digest("hex");
   const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000);
@@ -148,10 +148,15 @@ async function issueRefreshToken(userId, res) {
   } catch {}
 
   if (res && res.cookie) {
+    const isCrossSiteHttps = Boolean(
+      req?.secure ||
+        req?.headers?.["x-forwarded-proto"] === "https" ||
+        process.env.NODE_ENV === "production"
+    );
     res.cookie("refreshToken", rawRefreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isCrossSiteHttps,
+      sameSite: isCrossSiteHttps ? "none" : "lax",
       path: "/api/auth",
       maxAge: 30 * 24 * 3600 * 1000,
     });
@@ -530,7 +535,7 @@ router.post("/signup", loginSignupLimiter, async (req, res) => {
     }
 
     const token = generateToken(user);
-    const refreshToken = await issueRefreshToken(user._id, res);
+    const refreshToken = await issueRefreshToken(user._id, res, req);
     setJwtCookie(res, token, req);
 
     // Cryptographic 6-digit OTP stored ONLY as HMAC hash
@@ -696,7 +701,7 @@ router.post("/verify", authLimiter, async (req, res) => {
     }
 
     const token = generateToken(user);
-    const refreshToken = await issueRefreshToken(user._id, res);
+    const refreshToken = await issueRefreshToken(user._id, res, req);
     setJwtCookie(res, token, req);
 
     res.json({
@@ -813,7 +818,7 @@ async function handleSignIn(req, res) {
     }
 
     const token = generateToken(user);
-    const refreshToken = await issueRefreshToken(user._id, res);
+    const refreshToken = await issueRefreshToken(user._id, res, req);
     setJwtCookie(res, token, req);
 
     res.json({
@@ -1146,7 +1151,7 @@ router.post("/reset-password", authLimiter, async (req, res) => {
     await RefreshToken.deleteMany({ userId: user._id });
 
     const token = generateToken(user);
-    const refreshToken = await issueRefreshToken(user._id, res);
+    const refreshToken = await issueRefreshToken(user._id, res, req);
     setJwtCookie(res, token, req);
 
     res.json({
@@ -1443,7 +1448,7 @@ router.post("/google", authLimiter, async (req, res) => {
     }
 
     const token = generateToken(user);
-    const refreshToken = await issueRefreshToken(user._id, res);
+    const refreshToken = await issueRefreshToken(user._id, res, req);
     setJwtCookie(res, token, req);
 
     res.json({
@@ -1570,23 +1575,34 @@ router.post("/refresh", authLimiter, async (req, res) => {
     }
 
     const refreshPromise = (async () => {
+      const isCrossSiteHttps = Boolean(
+        req?.secure ||
+          req?.headers?.["x-forwarded-proto"] === "https" ||
+          process.env.NODE_ENV === "production"
+      );
+      const clearRefreshOpts = {
+        httpOnly: true,
+        secure: isCrossSiteHttps,
+        sameSite: isCrossSiteHttps ? "none" : "lax",
+        path: "/api/auth",
+      };
       const existingDoc = await RefreshToken.findOne({ tokenHash });
       if (!existingDoc || new Date(existingDoc.expiresAt).getTime() < Date.now()) {
         if (existingDoc) await RefreshToken.deleteOne({ _id: existingDoc._id });
-        res.clearCookie("refreshToken", { path: "/api/auth" });
+        res.clearCookie("refreshToken", clearRefreshOpts);
         return { status: 401, body: { error: "Refresh token is invalid or expired. Please sign in again." } };
       }
 
       const user = await User.findById(existingDoc.userId);
       if (!user) {
         await RefreshToken.deleteOne({ _id: existingDoc._id });
-        res.clearCookie("refreshToken", { path: "/api/auth" });
+        res.clearCookie("refreshToken", clearRefreshOpts);
         return { status: 401, body: { error: "User account no longer exists." } };
       }
 
       // Rotate: invalidate current refresh token and generate new one
       await RefreshToken.deleteOne({ _id: existingDoc._id });
-      const newRefreshToken = await issueRefreshToken(user._id, res);
+      const newRefreshToken = await issueRefreshToken(user._id, res, req);
       const newAccessToken = generateToken(user);
 
       return {
@@ -1621,6 +1637,17 @@ router.post("/refresh", authLimiter, async (req, res) => {
 
 // ═══ SESSION LOGOUT & REVOCATION (POST /api/auth/logout) ═══
 router.post("/logout", async (req, res) => {
+  const isCrossSiteHttps = Boolean(
+    req?.secure ||
+      req?.headers?.["x-forwarded-proto"] === "https" ||
+      process.env.NODE_ENV === "production"
+  );
+  const clearRefreshOpts = {
+    httpOnly: true,
+    secure: isCrossSiteHttps,
+    sameSite: isCrossSiteHttps ? "none" : "lax",
+    path: "/api/auth",
+  };
   try {
     const rawToken = req.cookies?.refreshToken || req.body?.refreshToken;
     if (rawToken && typeof rawToken === "string") {
@@ -1631,11 +1658,11 @@ router.post("/logout", async (req, res) => {
       await RefreshToken.deleteMany({ userId: req.user._id });
     }
     clearJwtCookie(res, req);
-    res.clearCookie("refreshToken", { path: "/api/auth" });
+    res.clearCookie("refreshToken", clearRefreshOpts);
     return res.json({ success: true, message: "Logged out successfully." });
   } catch (err) {
     clearJwtCookie(res, req);
-    res.clearCookie("refreshToken", { path: "/api/auth" });
+    res.clearCookie("refreshToken", clearRefreshOpts);
     return res.json({ success: true, message: "Logged out." });
   }
 });

@@ -235,6 +235,7 @@ export async function POST(
               content: m.content,
             }));
 
+          let lastStatusLabel = "";
           const textStream = await createChatStream({
             messages: prevMessages.length
               ? prevMessages
@@ -253,7 +254,8 @@ export async function POST(
             image,
             attachments,
             onStatus: (label) => {
-              if (aborted) return;
+              if (aborted || !label || label === lastStatusLabel) return;
+              lastStatusLabel = label;
               try {
                 controller.enqueue(encoder.encode(`event: status\ndata: ${JSON.stringify({ label })}\n\n`));
               } catch {}

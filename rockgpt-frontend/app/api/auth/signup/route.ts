@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkRateLimit, signToken, OTP_COOKIE_NAME, SESSION_COOKIE_NAME, createSignedSessionTokenForUser } from "@/lib/auth";
-import { globalStore } from "@/lib/store";
+import { checkRateLimit, signToken, OTP_COOKIE_NAME } from "@/lib/auth";
 import { proxyAuthRequest } from "@/lib/backend-auth";
-import { generateUUID } from "@/lib/utils";
 import { getClientIp, sanitizePayload } from "@/lib/security";
-import { hash } from "bcrypt-ts";
 
 // Strict RFC 5322 compliant email regex
 const EMAIL_REGEX =

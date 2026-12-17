@@ -66,8 +66,13 @@
           "@type": "Article",
           "@id": "https://rockgpt-ten.vercel.app/rock-gpt#article",
           "headline": "Rock GPT – What Is RockGPT?",
-          "description": "An in-depth explanation of the RockGPT (Rock GPT) artificial intelligence assistant, architecture, and use cases.",
+          "description": "An in-depth explanation of the RockGPT (Rock GPT) artificial intelligence assistant, live cited web search, vision + search pipeline, and privacy architecture.",
           "url": "https://rockgpt-ten.vercel.app/rock-gpt",
+          "dateModified": "2026-12-17",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": [".hero h1", ".highlight-box", "main h2", "main p"]
+          },
           "isPartOf": {
             "@id": "https://rockgpt-ten.vercel.app/#website"
           },
@@ -275,10 +280,10 @@
         Most generative AI interfaces have become weighed down by intrusive advertisements, bloated sidebars, and sluggish multi-second latency before words appear. RockGPT was created to solve this friction:
       </p>
       <ul>
-        <li><strong>Speed First:</strong> Instant time-to-first-token streaming so you never wait idly.</li>
-        <li><strong>Focus & Clarity:</strong> A distraction-free workspace that prioritizes your thoughts and code.</li>
-        <li><strong>Multimodal Fluidity:</strong> Seamless transitions between text, coding, and image inspection.</li>
-        <li><strong>User Sovereignty:</strong> You own your chats with local export and robust 2FA security.</li>
+        <li><strong>Speed & Smoothness:</strong> Fast Server-Sent Events streaming paired with smooth frame-paced rendering.</li>
+        <li><strong>Cited Live Web Search:</strong> Automatic freshness detection plus manual Web search with clickable title + domain source chips.</li>
+        <li><strong>Vision + Search Accuracy:</strong> Multi-image inspection with OCR extraction, parallel web lookup, and explicit confidence levels.</li>
+        <li><strong>User Sovereignty:</strong> Strict per-user MongoDB isolation, single-use 6-digit email OTP verification, and one-click Markdown export.</li>
       </ul>
 
       <h2>Who is RockGPT Built For?</h2>
@@ -320,7 +325,7 @@
           </tr>
           <tr>
             <td>Account Privacy</td>
-            <td>Zero data selling; optional 2FA</td>
+            <td>Zero data selling; bcrypt + email OTP + isolated chats</td>
             <td>Heavy tracking & ad targeting</td>
           </tr>
           <tr>
@@ -355,6 +360,9 @@
           <a href="/how-it-works">How It Works</a>
           <a href="/faq">FAQ</a>
           <a href="/about">About</a>
+          <a href="/security">Security</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
         </nav>
       </div>
     </footer>
