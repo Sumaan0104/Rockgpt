@@ -65,8 +65,14 @@ export function renderMarkdown(content: string, isStreaming = false): string {
   text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr) => stashMath(expr, true));
   text = text.replace(/\\\[([\s\S]+?)\\\]/g, (_m, expr) => stashMath(expr, true));
   text = text.replace(/\\\((.+?)\\\)/g, (_m, expr) => stashMath(expr, false));
-  // Inline $...$: require non-space next to delimiters and avoid currency like "$10 and $20"
-  text = text.replace(/(^|[^\\$])\$([^\s$][^$\n]*?[^\s$]|[^\s$\d])\$(?!\d)/g, (_m, prefix, expr) => {
+  // Inline $...$: skip currency amounts/prose spans like "$46,200 ... $46,181" while keeping real inline math
+  text = text.replace(/(^|[^\\$])\$([^\s$][^$\n]*?[^\s$]|[^\s$\d])\$(?!\d)/g, (fullMatch, prefix, expr) => {
+    const looksLikeCurrencyOrProse =
+      /^\d[\d,.\s]*(?:k|m|b|bn|million|billion|usd|eur|inr|rs)?(?:\s|[)\]]|$)/i.test(expr) ||
+      (expr.length > 28 && !/[\\^_{}]/.test(expr));
+    if (looksLikeCurrencyOrProse) {
+      return fullMatch;
+    }
     return `${prefix}${stashMath(expr, false)}`;
   });
 

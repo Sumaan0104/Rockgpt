@@ -765,14 +765,12 @@ export function RockGPTApp() {
       }
       root.classList.add("reveal", "landed");
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setShowIntro(false);
-        });
+        setShowIntro(false);
       });
     };
 
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 720);
+    const watchdog = setTimeout(done, 520);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -793,7 +791,7 @@ export function RockGPTApp() {
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 500,
+          duration: 380,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -846,7 +844,7 @@ export function RockGPTApp() {
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 1600);
+      }, 1350);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -869,8 +867,8 @@ export function RockGPTApp() {
         }
         const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
         const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
-        const targetShowMs = isAppMode ? 620 : 680;
-        const dur = forceIntro ? 680 : Math.max(420, Math.min(680, targetShowMs - bootElapsed));
+        const targetShowMs = isAppMode ? 480 : 520;
+        const dur = forceIntro ? 520 : Math.max(280, Math.min(520, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -2382,7 +2380,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.08 + i * 0.032}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${0.06 + i * 0.024}s` }}>{c}</i>
                 </span>
               ))}
             </div>
