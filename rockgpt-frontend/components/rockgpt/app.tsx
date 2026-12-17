@@ -765,12 +765,14 @@ export function RockGPTApp() {
       }
       root.classList.add("reveal", "landed");
       requestAnimationFrame(() => {
-        setShowIntro(false);
+        requestAnimationFrame(() => {
+          setShowIntro(false);
+        });
       });
     };
 
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 360);
+    const watchdog = setTimeout(done, 720);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -791,7 +793,7 @@ export function RockGPTApp() {
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 260,
+          duration: 500,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -844,7 +846,7 @@ export function RockGPTApp() {
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 1100);
+      }, 1600);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -867,8 +869,8 @@ export function RockGPTApp() {
         }
         const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
         const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
-        const targetShowMs = isAppMode ? 340 : 380;
-        const dur = forceIntro ? 380 : Math.max(200, Math.min(380, targetShowMs - bootElapsed));
+        const targetShowMs = isAppMode ? 620 : 680;
+        const dur = forceIntro ? 680 : Math.max(420, Math.min(680, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -1460,7 +1462,19 @@ export function RockGPTApp() {
 
     const startSmoothRevealLoop = () => {
       if (streamRafRef.current !== null) return;
-      const tick = () => {
+      let lastTickMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      let charBudget = 0;
+
+      const tick = (now?: number) => {
+        const currentMs =
+          typeof now === "number"
+            ? now
+            : typeof performance !== "undefined"
+            ? performance.now()
+            : Date.now();
+        const dtMs = Math.min(48, Math.max(4, currentMs - lastTickMs));
+        lastTickMs = currentMs;
+
         const target = streamTargetRef.current;
         const shown = streamShownLenRef.current;
 
@@ -1469,40 +1483,45 @@ export function RockGPTApp() {
             setIsThinking(false);
           }
           const backlog = target.length - shown;
-          const step = streamDoneRef.current
-            ? Math.max(3, Math.min(20, Math.ceil(backlog / 10)))
-            : backlog > 700
-            ? Math.min(18, Math.ceil(backlog / 14))
-            : backlog > 240
-            ? Math.min(9, Math.ceil(backlog / 16))
-            : Math.max(2, Math.min(5, Math.ceil(backlog / 18)));
-          const nextLen = Math.min(target.length, shown + step);
-          streamShownLenRef.current = nextLen;
-          const visibleText = target.slice(0, nextLen);
+          // Frame-rate independent smooth glide: natural reading pace (~105 chars/sec), gentle catch-up for long code/essays, soft settle at the end
+          let charsPerSec = 105;
+          if (backlog > 1400) charsPerSec = 340;
+          else if (backlog > 750) charsPerSec = 235;
+          else if (backlog > 320) charsPerSec = 160;
+          else if (streamDoneRef.current && backlog <= 70) charsPerSec = 85;
 
-          setMessages((prev) => {
-            const next = [...prev];
-            const lastIdx = next.length - 1;
-            if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
-              next[lastIdx] = {
-                ...next[lastIdx],
-                content: visibleText,
-                ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
-              };
-            } else {
-              next.push({
-                role: "assistant",
-                content: visibleText,
-                ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
-              });
-            }
-            return next;
-          });
+          charBudget += (charsPerSec * dtMs) / 1000;
+          const wholeChars = Math.floor(charBudget);
+          if (wholeChars > 0) {
+            charBudget -= wholeChars;
+            const nextLen = Math.min(target.length, shown + wholeChars);
+            streamShownLenRef.current = nextLen;
+            const visibleText = target.slice(0, nextLen);
 
-          if (settings.scroll && scRef.current) {
-            const el = scRef.current;
-            if (el.scrollHeight - el.scrollTop - el.clientHeight < 260) {
-              el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+            setMessages((prev) => {
+              const next = [...prev];
+              const lastIdx = next.length - 1;
+              if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
+                next[lastIdx] = {
+                  ...next[lastIdx],
+                  content: visibleText,
+                  ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
+                };
+              } else {
+                next.push({
+                  role: "assistant",
+                  content: visibleText,
+                  ...(streamSourcesRef.current.length ? { sources: streamSourcesRef.current } : {}),
+                });
+              }
+              return next;
+            });
+
+            if (settings.scroll && scRef.current) {
+              const el = scRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight < 260) {
+                el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+              }
             }
           }
         }
@@ -2363,7 +2382,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.04 + i * 0.016}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${0.08 + i * 0.032}s` }}>{c}</i>
                 </span>
               ))}
             </div>
