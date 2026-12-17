@@ -765,14 +765,12 @@ export function RockGPTApp() {
       }
       root.classList.add("reveal", "landed");
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setShowIntro(false);
-        });
+        setShowIntro(false);
       });
     };
 
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 680);
+    const watchdog = setTimeout(done, 360);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -793,7 +791,7 @@ export function RockGPTApp() {
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 420,
+          duration: 260,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -846,7 +844,7 @@ export function RockGPTApp() {
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 1750);
+      }, 1100);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -869,8 +867,8 @@ export function RockGPTApp() {
         }
         const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
         const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
-        const targetShowMs = isAppMode ? 560 : 620;
-        const dur = forceIntro ? 620 : Math.max(320, Math.min(620, targetShowMs - bootElapsed));
+        const targetShowMs = isAppMode ? 340 : 380;
+        const dur = forceIntro ? 380 : Math.max(200, Math.min(380, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -977,6 +975,9 @@ export function RockGPTApp() {
     [showToast]
   );
 
+  // Track whether countdown was actively >0 so reload with an already-expired badge doesn't hijack initial paint
+  const guestWasPositiveRef = useRef(false);
+
   // Initialize / compute persistent 3-minute guest countdown synced with server
   const initGuestTimer = useCallback(
     (serverGuest?: { remainingSeconds?: number; expired?: boolean }) => {
@@ -984,10 +985,6 @@ export function RockGPTApp() {
         if (serverGuest?.expired) {
           localStorage.setItem("rockgpt_guest_started_at", String(Date.now() - GUEST_SESSION_SECONDS * 1000));
           setGuestTimeLeft(0);
-          if (!guestExpiryPopupFiredRef.current) {
-            guestExpiryPopupFiredRef.current = true;
-            openAuthModal("up", undefined, true);
-          }
           return;
         }
         const raw = localStorage.getItem("rockgpt_guest_started_at");
@@ -1001,16 +998,13 @@ export function RockGPTApp() {
         if (typeof serverGuest?.remainingSeconds === "number") {
           rem = Math.min(rem, Math.max(0, serverGuest.remainingSeconds));
         }
+        if (rem > 0) guestWasPositiveRef.current = true;
         setGuestTimeLeft(rem);
-        if (rem <= 0 && !guestExpiryPopupFiredRef.current) {
-          guestExpiryPopupFiredRef.current = true;
-          openAuthModal("up", undefined, true);
-        }
       } catch {
         setGuestTimeLeft((prev) => (prev === null ? GUEST_SESSION_SECONDS : prev));
       }
     },
-    [openAuthModal]
+    []
   );
 
   const fetchChats = useCallback(
@@ -1164,8 +1158,10 @@ export function RockGPTApp() {
   // Guest 3-minute free session live countdown
   useEffect(() => {
     if (guestTimeLeft === null || user) return;
-    if (guestTimeLeft <= 0) {
-      if (!guestExpiryPopupFiredRef.current) {
+    if (guestTimeLeft > 0) {
+      guestWasPositiveRef.current = true;
+    } else if (guestTimeLeft <= 0) {
+      if (guestWasPositiveRef.current && !guestExpiryPopupFiredRef.current) {
         guestExpiryPopupFiredRef.current = true;
         openAuthModal("up", undefined, true);
       }
@@ -2367,7 +2363,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.08 + i * 0.025}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${0.04 + i * 0.016}s` }}>{c}</i>
                 </span>
               ))}
             </div>
