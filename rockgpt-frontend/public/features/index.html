@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RockGPT Features – AI Assistant & Tools</title>
-    <meta name="description" content="Explore all features of RockGPT (Rock GPT): real-time progressive streaming, multimodal vision and document analysis, coding intelligence, 2FA security, and neural voice playback." />
-    <meta name="keywords" content="RockGPT Features, Rock GPT Tools, AI Assistant features, code debugging AI, multimodal vision AI, streaming chatbot" />
+    <meta name="description" content="Explore all features of RockGPT (Rock GPT): live cited web search, Fast/Think/Deep reasoning modes, multi-image vision+search, 6-digit email OTP, Google OAuth, and isolated MongoDB chats." />
+    <meta name="keywords" content="RockGPT Features, Rock GPT Tools, AI Assistant features, live web search AI, multi-image vision AI, Fast Think Deep modes" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://rockgpt-ten.vercel.app/features" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20261125" />
@@ -15,7 +15,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261125" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261125" />
     <link rel="icon" type="image/png" href="/rockgpt-brand.png?v=20261125" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125" />
+    <link rel="manifest" href="/site.webmanifest?v=20261125" />
+    <link rel="alternate" type="text/plain" title="RockGPT LLM Summary" href="https://rockgpt-ten.vercel.app/llms.txt" />
+    <link rel="alternate" type="text/plain" title="RockGPT Full Technical Context" href="https://rockgpt-ten.vercel.app/llms-full.txt" />
+    <meta name="theme-color" content="#060608" />
     <meta name="application-name" content="RockGPT" />
     <meta name="msvalidate.01" content="E94F2541019B816DCB5BDE82968FE25F" />
 
@@ -23,18 +27,21 @@
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://rockgpt-ten.vercel.app/features" />
     <meta property="og:title" content="RockGPT Features – AI Assistant & Tools" />
-    <meta property="og:description" content="Explore RockGPT (Rock GPT) features: real-time streaming, multimodal vision, coding studio, and privacy-first architecture." />
-    <meta property="og:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:description" content="Explore RockGPT (Rock GPT) features: live cited web search, Fast/Think/Deep modes, multi-image vision+search, 6-digit email OTP, Google OAuth, and isolated MongoDB chats." />
+    <meta property="og:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
     <meta property="og:site_name" content="RockGPT" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="RockGPT Features – AI Assistant & Tools" />
-    <meta name="twitter:description" content="Explore RockGPT (Rock GPT) features: real-time streaming, multimodal vision, coding studio, and privacy-first architecture." />
-    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
+    <meta name="twitter:description" content="Explore RockGPT (Rock GPT) features: live cited web search, Fast/Think/Deep modes, multi-image vision+search, 6-digit email OTP, Google OAuth, and isolated MongoDB chats." />
+    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta name="twitter:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -68,7 +75,7 @@
           "url": "https://rockgpt-ten.vercel.app/features",
           "name": "RockGPT Features – AI Assistant & Tools",
           "description": "Comprehensive guide to all features and cognitive tools available in RockGPT (Rock GPT): real-time streaming, cited live web search, multi-image vision, voice input/output, and per-user privacy.",
-          "dateModified": "2026-12-17",
+          "dateModified": "2026-12-19",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [".hero h1", ".hero .lead", ".card h2", ".card p"]
@@ -176,7 +183,7 @@
       }
       h1 { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px; line-height: 1.2; }
       .lead { font-size: 17px; color: var(--muted); max-width: 700px; margin: 0 auto 28px; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-top: 36px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; margin-top: 36px; }
       .card {
         background: var(--card);
         border: 1px solid var(--border);
@@ -283,14 +290,14 @@
 
         <article class="card">
           <span class="card-icon">💻</span>
-          <h2>Developer & Code Engineering Studio</h2>
+          <h2>Code, Math &amp; Document Studio</h2>
           <p>
-            A full-fledged programming companion. RockGPT provides syntax-highlighted code snippets, refactors complex algorithms, and writes unit tests in JavaScript, Python, Rust, and 40+ languages.
+            A complete engineering and academic companion with syntax-highlighted code blocks, KaTeX mathematical notation, and document understanding across 40+ programming languages.
           </p>
           <ul>
-            <li>Formatted syntax highlighting</li>
+            <li>Formatted syntax highlighting &amp; KaTeX math</li>
             <li>One-click copy code functionality</li>
-            <li>Precise error diagnosis & bug fixes</li>
+            <li>Document upload &amp; precise bug diagnosis</li>
           </ul>
         </article>
 
@@ -322,17 +329,18 @@
 
         <article class="card">
           <span class="card-icon">📁</span>
-          <h2>Conversation Archival & Fast Export</h2>
+          <h2>Conversation Archival &amp; Fast Export</h2>
           <p>
-            Keep track of past research with a searchable, pinned chat drawer. Export your complete chat transcripts into structured markdown or text documents with a single click.
+            Keep track of past research with a searchable, pinned chat drawer. Soft-deleted threads support 6-second Undo recovery, and transcripts export cleanly to Markdown or JSON.
           </p>
           <ul>
-            <li>Pin key research conversations</li>
+            <li>Pin &amp; rename key research conversations</li>
             <li>Search history by keyword</li>
-            <li>One-click Markdown chat export</li>
+            <li>One-click Markdown &amp; JSON chat export</li>
           </ul>
         </article>
       </div>
+      <p style="font-size: 13px; color: var(--muted); margin-top: 24px; text-align: center;">Updated December 19, 2026 · Engineered by Suman Mansuri</p>
 
       <section class="cta-section">
         <h2>Start Building with RockGPT Today</h2>

@@ -83,6 +83,14 @@ button {
   -webkit-user-drag: none;
 }
 
+.brand .bm .logo,
+.hbrand .hm .logo,
+#empty .em .logo,
+.ai-mark .logo {
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
 [data-theme="light"] .logo,
 [data-theme="light"] #iIcon,
 [data-theme="light"] .ai-mark .logo {
@@ -104,7 +112,7 @@ html:not(.reveal) .hbrand span {
 
 html.reveal .hbrand span {
   opacity: 1;
-  transition: opacity 0.26s var(--out) 0.04s;
+  transition: opacity 0.38s var(--out) 0.14s;
 }
 
 @keyframes spin {
@@ -161,9 +169,18 @@ html.reveal .hbrand span {
   font-size: 15px;
 }
 
+.brand span,
+.hbrand span {
+  display: inline-block;
+  line-height: 1;
+}
+
 .brand .bm {
   width: 34px;
+  height: 34px;
   flex: none;
+  display: grid;
+  place-items: center;
 }
 
 .sbtn {
@@ -803,6 +820,9 @@ header {
 
 #empty .em {
   width: 58px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
 }
 
 #empty .em .logo {
@@ -822,11 +842,15 @@ header {
 }
 
 #empty > * {
-  animation: rise 0.32s var(--out) both;
+  animation: rise 0.44s var(--out) both;
+}
+
+#empty .em {
+  animation-delay: 0.08s;
 }
 
 #empty h2 {
-  animation-delay: 0.03s;
+  animation-delay: 0.14s;
 }
 
 html:not(.reveal) #empty *,
@@ -869,12 +893,12 @@ html:not(.reveal) #dock * {
   color: var(--sub);
   cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.24s var(--spring);
-  animation: rise 0.28s var(--out) both;
+  animation: rise 0.38s var(--out) both;
 }
 
-.chip:nth-child(1) { animation-delay: 0.02s; }
-.chip:nth-child(2) { animation-delay: 0.06s; }
-.chip:nth-child(3) { animation-delay: 0.1s; }
+.chip:nth-child(1) { animation-delay: 0.18s; }
+.chip:nth-child(2) { animation-delay: 0.24s; }
+.chip:nth-child(3) { animation-delay: 0.3s; }
 
 .chip svg {
   width: 16px;
@@ -1065,6 +1089,7 @@ html:not(.reveal) #dock * {
 .ai-mark {
   flex: none;
   width: 30px;
+  aspect-ratio: 1 / 1;
   margin-top: 1px;
   animation: aiIn 0.6s var(--out) both;
 }
@@ -1780,7 +1805,7 @@ footer {
   padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
   position: relative;
   z-index: 2;
-  transition: opacity 0.28s var(--out) 0.02s, transform 0.28s var(--out) 0.02s;
+  transition: opacity 0.42s var(--out) 0.12s, transform 0.42s var(--out) 0.12s;
 }
 
 html:not(.reveal) footer {
@@ -2271,7 +2296,7 @@ textarea::placeholder {
 }
 
 #intro.go #iGlow {
-  animation: introGlowBloom 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: introGlowBloom 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes introGlowBloom {
@@ -2291,8 +2316,8 @@ textarea::placeholder {
 
 #intro.fly #iGlow {
   opacity: 0;
-  transform: scale(0.75);
-  transition: opacity 0.22s ease-out, transform 0.26s ease-out;
+  transform: scale(0.72);
+  transition: opacity 0.3s ease-out, transform 0.34s ease-out;
 }
 
 #iIcon {
@@ -2308,7 +2333,7 @@ textarea::placeholder {
 }
 
 #intro.go #iIcon {
-  animation: introLogoReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: introLogoReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
 @keyframes introLogoReveal {
@@ -2316,18 +2341,18 @@ textarea::placeholder {
     opacity: 0;
     -webkit-clip-path: circle(0% at 50% 50%);
     clip-path: circle(0% at 50% 50%);
-    transform: rotate(-92deg) scale(0.68);
+    transform: rotate(-72deg) scale(0.72);
   }
-  70% {
+  68% {
     opacity: 1;
-    -webkit-clip-path: circle(75% at 50% 50%);
-    clip-path: circle(75% at 50% 50%);
-    transform: rotate(4deg) scale(1.04);
+    -webkit-clip-path: circle(82% at 50% 50%);
+    clip-path: circle(82% at 50% 50%);
+    transform: rotate(3deg) scale(1.035);
   }
   100% {
     opacity: 1;
-    -webkit-clip-path: circle(75% at 50% 50%);
-    clip-path: circle(75% at 50% 50%);
+    -webkit-clip-path: circle(82% at 50% 50%);
+    clip-path: circle(82% at 50% 50%);
     transform: rotate(0deg) scale(1);
   }
 }
@@ -2372,14 +2397,15 @@ textarea::placeholder {
 #word span {
   display: inline-block;
   overflow: hidden;
-  line-height: 1.2;
+  line-height: 1.06;
+  padding-top: 0.04em;
 }
 
 #word i {
   display: inline-block;
   font-style: normal;
   transform: translateY(115%);
-  animation: introLetterUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: introLetterUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes introLetterUp {
@@ -2405,28 +2431,28 @@ html.landed #intro,
 
 #intro.fly #iBg {
   opacity: 0;
-  transition: opacity 0.36s 0.02s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.5s 0.04s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #intro.fly #word {
   opacity: 0;
-  transform: translateX(-8px);
-  transition: opacity 0.24s ease, transform 0.28s var(--out);
+  transform: translateX(-10px);
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sin > * {
-  transition: opacity 0.3s var(--out), transform 0.3s var(--out);
+  transition: opacity 0.42s var(--out), transform 0.42s var(--out);
 }
 
 .sin > .stop {
   transform: none !important;
 }
 
-.sin > *:nth-child(2) { transition-delay: 0.02s; }
-.sin > *:nth-child(3) { transition-delay: 0.04s; }
-.sin > *:nth-child(4) { transition-delay: 0.06s; }
-.sin > *:nth-child(5) { transition-delay: 0.08s; }
-.sin > *:nth-child(6) { transition-delay: 0.1s; }
+.sin > *:nth-child(2) { transition-delay: 0.06s; }
+.sin > *:nth-child(3) { transition-delay: 0.1s; }
+.sin > *:nth-child(4) { transition-delay: 0.14s; }
+.sin > *:nth-child(5) { transition-delay: 0.18s; }
+.sin > *:nth-child(6) { transition-delay: 0.22s; }
 
 html:not(.reveal) .sin > * {
   opacity: 0;
@@ -2439,11 +2465,32 @@ html:not(.reveal) .sin > .stop {
 }
 
 header > * {
-  transition: opacity 0.28s var(--out) 0.02s, background 0.2s, color 0.2s, transform 0.2s, border-color 0.25s;
+  transition: opacity 0.38s var(--out) 0.08s, background 0.2s, color 0.2s, transform 0.2s, border-color 0.25s;
 }
 
 html:not(.reveal) header > * {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #intro.go #iGlow,
+  #intro.go #iIcon,
+  #word i,
+  #empty > *,
+  .chip {
+    animation-duration: 0.18s !important;
+    animation-delay: 0s !important;
+  }
+  #intro.fly #iBg,
+  #intro.fly #word,
+  #intro.fly #iGlow,
+  .sin > *,
+  header > *,
+  footer,
+  html.reveal .hbrand span {
+    transition-duration: 0.18s !important;
+    transition-delay: 0s !important;
+  }
 }
 
 /* ============================================================

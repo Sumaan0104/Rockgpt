@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | RockGPT",
+  title: "Terms of Service",
   description:
-    "Terms of Service governing the RockGPT AI assistant, 3-minute guest preview, verified accounts, Plus/Pro subscriptions, and acceptable use.",
+    "Terms of Service governing the RockGPT AI assistant, 3-minute guest preview, email OTP & Google OAuth accounts, Plus/Pro subscriptions, and acceptable use.",
   alternates: { canonical: "/terms" },
+  openGraph: {
+    type: "article",
+    url: "/terms",
+    title: "Terms of Service | RockGPT",
+    description:
+      "Terms of Service for RockGPT: 3-minute guest preview, email OTP and Google OAuth accounts, Free/Plus/Pro plans, and acceptable use.",
+    images: [{ url: "/preview.png?v=20261125", width: 1200, height: 630, type: "image/png", alt: "RockGPT Terms of Service" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terms of Service | RockGPT",
+    description:
+      "Terms of Service for RockGPT: 3-minute guest preview, email OTP and Google OAuth accounts, Free/Plus/Pro plans, and acceptable use.",
+    images: [{ url: "/preview.png?v=20261125", alt: "RockGPT Terms of Service" }],
+  },
 };
 
 export default function TermsOfServicePage() {
@@ -27,7 +42,7 @@ export default function TermsOfServicePage() {
 
         <article className="policy-body">
           <h1>Terms of Service</h1>
-          <p className="policy-updated">Last updated: December 17, 2026 · Engineered by Suman Mansuri</p>
+          <p className="policy-updated">Last updated: December 19, 2026 · Engineered by Suman Mansuri</p>
 
           <section>
             <h2>1. Acceptance of Terms</h2>
@@ -49,9 +64,10 @@ export default function TermsOfServicePage() {
           <section>
             <h2>3. Plans &amp; Billing (Free, Plus, Pro)</h2>
             <p>
-              RockGPT offers a Free tier (standard chat, document/image analysis), Plus (₹149/month for priority routing
-              and expanded file uploads), and Pro (₹399/month for unlimited high-speed inference). Paid upgrades via UPI
-              are activated upon payment verification.
+              RockGPT offers a Free tier (standard chat, live cited web search, Fast/Think/Deep reasoning, multi-image
+              vision, and document analysis), Plus (₹149/month for priority routing and expanded uploads), and Pro
+              (₹399/month for high-speed unlimited-style inference). Paid upgrades via UPI are activated upon payment
+              verification.
             </p>
           </section>
 
@@ -72,15 +88,15 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: "13px" }}>
-            <a href="/">Home</a>
-            <a href="/rock-gpt">What is Rock GPT?</a>
-            <a href="/features">Features</a>
-            <a href="/how-it-works">How It Works</a>
-            <a href="/faq">FAQ</a>
-            <a href="/about">About</a>
-            <a href="/security">Security</a>
-            <a href="/privacy">Privacy</a>
+          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid var(--line)", fontSize: "13px" }}>
+            <Link href="/" style={{ color: "var(--muted)", textDecoration: "none" }}>Home</Link>
+            <a href="/rock-gpt" style={{ color: "var(--muted)", textDecoration: "none" }}>What is Rock GPT?</a>
+            <a href="/features" style={{ color: "var(--muted)", textDecoration: "none" }}>Features</a>
+            <a href="/how-it-works" style={{ color: "var(--muted)", textDecoration: "none" }}>How It Works</a>
+            <a href="/faq" style={{ color: "var(--muted)", textDecoration: "none" }}>FAQ</a>
+            <a href="/about" style={{ color: "var(--muted)", textDecoration: "none" }}>About</a>
+            <Link href="/security" style={{ color: "var(--muted)", textDecoration: "none" }}>Security</Link>
+            <Link href="/privacy" style={{ color: "var(--muted)", textDecoration: "none" }}>Privacy</Link>
           </nav>
         </article>
       </div>

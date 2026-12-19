@@ -617,6 +617,8 @@ export function RockGPTApp() {
   const scRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const introRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const introIconRef = useRef<HTMLImageElement | null>(null);
   const sMarkRef = useRef<HTMLDivElement | null>(null);
   const hMarkRef = useRef<HTMLDivElement | null>(null);
@@ -739,14 +741,26 @@ export function RockGPTApp() {
   const flyIn = useCallback(() => {
     if (flyInRanRef.current) return;
     flyInRanRef.current = true;
+
+    const introEl = introRef.current;
+    if (introEl) {
+      introEl.classList.remove("go");
+      introEl.classList.add("fly");
+    }
     setFlown(true);
 
     const root = document.documentElement;
     root.classList.add("reveal");
 
     const icon = introIconRef.current;
+    const stageEl = stageRef.current;
+    let startTransform = "translate3d(0,0,0) scale(1)";
     if (icon) {
       try {
+        const cs = getComputedStyle(icon).transform;
+        if (cs && cs !== "none" && cs !== "matrix(1, 0, 0, 1, 0, 0)") {
+          startTransform = cs;
+        }
         icon.getAnimations().forEach((x) => x.cancel());
         icon.style.opacity = "1";
       } catch {}
@@ -758,7 +772,10 @@ export function RockGPTApp() {
       return r.width > 0 && r.height > 0;
     });
 
+    let finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true;
       if (targetSlot) {
         targetSlot.style.opacity = "1";
         targetSlot.style.transition = "none";
@@ -769,8 +786,14 @@ export function RockGPTApp() {
       });
     };
 
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const glideMs = reducedMotion ? 220 : 560;
+
     // Watchdog fallback: never allow intro to stay stuck
-    const watchdog = setTimeout(done, 520);
+    const watchdog = setTimeout(done, glideMs + 180);
 
     if (!targetSlot || !icon || !icon.animate) {
       clearTimeout(watchdog);
@@ -779,7 +802,7 @@ export function RockGPTApp() {
     }
 
     try {
-      const a = icon.getBoundingClientRect();
+      const a = (stageEl || icon).getBoundingClientRect();
       const b = targetSlot.getBoundingClientRect();
       const dx = b.left + b.width / 2 - (a.left + a.width / 2);
       const dy = b.top + b.height / 2 - (a.top + a.height / 2);
@@ -787,11 +810,11 @@ export function RockGPTApp() {
 
       const anim = icon.animate(
         [
-          { transform: "translate3d(0,0,0) scale(1)" },
+          { transform: startTransform },
           { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${k})` },
         ],
         {
-          duration: 380,
+          duration: glideMs,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         }
@@ -837,14 +860,18 @@ export function RockGPTApp() {
     window.addEventListener("resize", updateVh);
     window.visualViewport?.addEventListener("resize", updateVh);
 
-    // 3. Intro Flow (Smooth kinetic launch animation right at open, synced to boot clock — never a 2-3s frozen logo)
+    // 3. Intro Flow (Medium-paced, unhurried-yet-crisp launch synced to boot clock)
     if (!introRanRef.current) {
       introRanRef.current = true;
+
+      const reducedMotion =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       const fallbackTimer = setTimeout(() => {
         document.documentElement.classList.add("reveal", "landed");
         setShowIntro(false);
-      }, 1350);
+      }, reducedMotion ? 900 : 2200);
 
       const isAppMode =
         document.documentElement.classList.contains("app-mode") ||
@@ -867,8 +894,11 @@ export function RockGPTApp() {
         }
         const bootT0 = typeof (window as any).__RG_T0 === "number" ? (window as any).__RG_T0 : 0;
         const bootElapsed = typeof performance !== "undefined" ? Math.max(0, performance.now() - bootT0) : 0;
-        const targetShowMs = isAppMode ? 480 : 520;
-        const dur = forceIntro ? 520 : Math.max(280, Math.min(520, targetShowMs - bootElapsed));
+        const targetShowMs = reducedMotion ? 260 : isAppMode ? 900 : 980;
+        const minShowMs = reducedMotion ? 180 : 480;
+        const dur = forceIntro
+          ? targetShowMs
+          : Math.max(minShowMs, Math.min(targetShowMs, targetShowMs - bootElapsed));
         const timer = setTimeout(flyIn, dur);
         return () => {
           clearTimeout(timer);
@@ -2363,10 +2393,10 @@ export function RockGPTApp() {
     <>
       {/* ═══ 1. INTRO SPLASH OVERLAY (MATCHING IMAGE 1 BRAND LOCKUP) ═══ */}
       {showIntro && (
-        <div id="intro" className={flown ? "fly" : "go"} onClick={flyIn}>
+        <div id="intro" ref={introRef} className={flown ? "fly" : "go"} onClick={flyIn}>
           <div id="iBg" />
           <div id="introLockup">
-            <div id="stage">
+            <div id="stage" ref={stageRef}>
               <div id="iGlow" aria-hidden="true" />
               <img
                 id="iIcon"
@@ -2380,7 +2410,7 @@ export function RockGPTApp() {
             <div id="word" aria-label="RockGPT">
               {"ROCKGPT".split("").map((c, i) => (
                 <span key={i}>
-                  <i style={{ animationDelay: `${0.06 + i * 0.024}s` }}>{c}</i>
+                  <i style={{ animationDelay: `${140 + i * 42}ms` }}>{c}</i>
                 </span>
               ))}
             </div>

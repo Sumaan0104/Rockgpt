@@ -1,4 +1,4 @@
-const CACHE_NAME = "rockgpt-shell-v20261210";
+const CACHE_NAME = "rockgpt-shell-v20261219";
 const PRECACHE_ASSETS = [
   "/assets/logo-lg.webp?v=20261125",
   "/assets/logo-sm.webp?v=20261125",

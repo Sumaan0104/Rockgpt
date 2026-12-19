@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | RockGPT",
+  title: "Privacy Policy",
   description:
-    "How RockGPT collects, encrypts, protects, and manages your account credentials, OTP verification, and conversation history in MongoDB.",
+    "How RockGPT collects, encrypts, protects, and manages your account credentials, 6-digit email OTP verification, Google OAuth, and isolated chat history in MongoDB.",
   alternates: { canonical: "/privacy" },
+  openGraph: {
+    type: "article",
+    url: "/privacy",
+    title: "Privacy Policy | RockGPT",
+    description:
+      "How RockGPT protects your credentials, 6-digit email OTPs, Google OAuth sign-in, and isolated MongoDB chat history.",
+    images: [{ url: "/preview.png?v=20261125", width: 1200, height: 630, type: "image/png", alt: "RockGPT Privacy Policy" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy | RockGPT",
+    description:
+      "How RockGPT protects your credentials, 6-digit email OTPs, Google OAuth sign-in, and isolated MongoDB chat history.",
+    images: [{ url: "/preview.png?v=20261125", alt: "RockGPT Privacy Policy" }],
+  },
 };
 
 export default function PrivacyPolicyPage() {
@@ -27,14 +42,15 @@ export default function PrivacyPolicyPage() {
 
         <article className="policy-body">
           <h1>Privacy Policy</h1>
-          <p className="policy-updated">Last updated: December 17, 2026 · Engineered by Suman Mansuri</p>
+          <p className="policy-updated">Last updated: December 19, 2026 · Engineered by Suman Mansuri</p>
 
           <section>
             <h2>1. Information We Collect</h2>
             <p>
-              When you register for a RockGPT account, we store only your full name, normalized email address,
-              bcrypt-hashed password (never plaintext), optional preferences (custom instructions, Fast mode, text size),
-              and your conversation history in our isolated MongoDB Atlas database.
+              When you register for a RockGPT account via email or Google OAuth, we store only your full name, normalized
+              email address, bcrypt-hashed password when using email sign-up (never plaintext), optional preferences
+              (custom instructions, Fast/Think/Deep reasoning mode, text size), and your conversation history in our
+              isolated MongoDB Atlas database.
             </p>
           </section>
 
@@ -66,22 +82,23 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2>5. Personal Privacy Guardrails</h2>
+            <h2>5. Personal Privacy Guardrails &amp; Vision Safety</h2>
             <p>
               RockGPT refuses requests seeking private personal information (phone numbers, residential addresses, personal
-              identities, credentials, or confidential data) to uphold user and platform privacy.
+              identities, credentials, or confidential data) and never performs facial identification of private individuals
+              from uploaded photos.
             </p>
           </section>
 
-          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: "13px" }}>
-            <a href="/">Home</a>
-            <a href="/rock-gpt">What is Rock GPT?</a>
-            <a href="/features">Features</a>
-            <a href="/how-it-works">How It Works</a>
-            <a href="/faq">FAQ</a>
-            <a href="/about">About</a>
-            <a href="/security">Security</a>
-            <a href="/terms">Terms</a>
+          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid var(--line)", fontSize: "13px" }}>
+            <Link href="/" style={{ color: "var(--muted)", textDecoration: "none" }}>Home</Link>
+            <a href="/rock-gpt" style={{ color: "var(--muted)", textDecoration: "none" }}>What is Rock GPT?</a>
+            <a href="/features" style={{ color: "var(--muted)", textDecoration: "none" }}>Features</a>
+            <a href="/how-it-works" style={{ color: "var(--muted)", textDecoration: "none" }}>How It Works</a>
+            <a href="/faq" style={{ color: "var(--muted)", textDecoration: "none" }}>FAQ</a>
+            <a href="/about" style={{ color: "var(--muted)", textDecoration: "none" }}>About</a>
+            <Link href="/security" style={{ color: "var(--muted)", textDecoration: "none" }}>Security</Link>
+            <Link href="/terms" style={{ color: "var(--muted)", textDecoration: "none" }}>Terms</Link>
           </nav>
         </article>
       </div>

@@ -64,6 +64,46 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" },
         ],
       },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/site.webmanifest",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/(rock-gpt|features|how-it-works|faq|about|privacy|terms|security)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
+        source: "/",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+    ];
+  },
+
+  async rewrites() {
+    return [
+      { source: "/rock-gpt", destination: "/rock-gpt/index.html" },
+      { source: "/rock-gpt/", destination: "/rock-gpt/index.html" },
+      { source: "/features", destination: "/features/index.html" },
+      { source: "/features/", destination: "/features/index.html" },
+      { source: "/how-it-works", destination: "/how-it-works/index.html" },
+      { source: "/how-it-works/", destination: "/how-it-works/index.html" },
+      { source: "/faq", destination: "/faq/index.html" },
+      { source: "/faq/", destination: "/faq/index.html" },
+      { source: "/about", destination: "/about/index.html" },
+      { source: "/about/", destination: "/about/index.html" },
     ];
   },
 };

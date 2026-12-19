@@ -3,7 +3,7 @@
 > Official AI Assistant & Workspace created by Suman Mansuri ("Rock")
 > Live Application: https://rockgpt-ten.vercel.app/
 > Source Repository: https://github.com/Sumaan0104/Rockgpt
-> Last Updated: 2026-12-17
+> Last Updated: 2026-12-19
 
 ## Identity & Attribution
 - **Name**: RockGPT (also referred to as Rock GPT or ROCKGPT)
@@ -29,7 +29,7 @@
 5. **Security & Data Privacy**:
    - Passwords hashed with bcrypt (`12` salt rounds); never stored or logged in plaintext.
    - 6-digit cryptographically generated OTPs stored HMAC-hashed with 10-minute expiry, 60-second resend cooldown, max attempts, and single-use enforcement.
-   - HTTP-only JWT session cookies, Helmet HTTP security headers, strict CORS origin allowlist, rate limiting, and per-user isolated MongoDB chat histories scoped strictly by authenticated user ID.
+   - HTTP-only JWT session cookies, Google OAuth with signed state verification, Helmet HTTP security headers, strict CORS origin allowlist, rate limiting, and per-user isolated MongoDB chat histories scoped strictly by authenticated user ID.
 
 ## Plans & Availability
 - **Free Tier**: ₹0/month — Instant preview and verified standard chat access.

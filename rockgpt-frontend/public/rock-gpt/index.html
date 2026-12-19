@@ -15,7 +15,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261125" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261125" />
     <link rel="icon" type="image/png" href="/rockgpt-brand.png?v=20261125" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125" />
+    <link rel="manifest" href="/site.webmanifest?v=20261125" />
+    <link rel="alternate" type="text/plain" title="RockGPT LLM Summary" href="https://rockgpt-ten.vercel.app/llms.txt" />
+    <link rel="alternate" type="text/plain" title="RockGPT Full Technical Context" href="https://rockgpt-ten.vercel.app/llms-full.txt" />
+    <meta name="theme-color" content="#060608" />
     <meta name="application-name" content="RockGPT" />
     <meta name="msvalidate.01" content="E94F2541019B816DCB5BDE82968FE25F" />
 
@@ -23,18 +27,21 @@
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://rockgpt-ten.vercel.app/rock-gpt" />
     <meta property="og:title" content="Rock GPT – What Is RockGPT?" />
-    <meta property="og:description" content="Learn what Rock GPT (RockGPT) is, who it is designed for, and how it delivers fast, focused AI assistance." />
-    <meta property="og:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:description" content="Learn what Rock GPT (RockGPT) is, who it is designed for, and how it delivers fast, cited, privacy-first AI assistance." />
+    <meta property="og:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
     <meta property="og:site_name" content="RockGPT" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Rock GPT – What Is RockGPT?" />
-    <meta name="twitter:description" content="Learn what Rock GPT (RockGPT) is, who it is designed for, and how it delivers fast, focused AI assistance." />
-    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
+    <meta name="twitter:description" content="Learn what Rock GPT (RockGPT) is, who it is designed for, and how it delivers fast, cited, privacy-first AI assistance." />
+    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta name="twitter:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -68,7 +75,7 @@
           "headline": "Rock GPT – What Is RockGPT?",
           "description": "An in-depth explanation of the RockGPT (Rock GPT) artificial intelligence assistant, live cited web search, vision + search pipeline, and privacy architecture.",
           "url": "https://rockgpt-ten.vercel.app/rock-gpt",
-          "dateModified": "2026-12-17",
+          "dateModified": "2026-12-19",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [".hero h1", ".highlight-box", "main h2", "main p"]
@@ -193,13 +200,13 @@
         border-radius: 12px;
         margin: 28px 0;
       }
-      .highlight-box p { margin-bottom: 0; color: #e4e4e7; }
+      .highlight-box p { margin-bottom: 0; color: #e4e4e7; overflow-wrap: anywhere; }
       ul { margin-left: 20px; margin-bottom: 24px; color: var(--muted); }
       li { margin-bottom: 8px; }
+      .table-wrap { width: 100%; overflow-x: auto; margin: 28px 0; border-radius: 10px; }
       .comparison-table {
         width: 100%;
         border-collapse: collapse;
-        margin: 28px 0;
         font-size: 14px;
       }
       .comparison-table th, .comparison-table td {
@@ -280,10 +287,10 @@
         Most generative AI interfaces have become weighed down by intrusive advertisements, bloated sidebars, and sluggish multi-second latency before words appear. RockGPT was created to solve this friction:
       </p>
       <ul>
-        <li><strong>Speed & Smoothness:</strong> Fast Server-Sent Events streaming paired with smooth frame-paced rendering.</li>
-        <li><strong>Cited Live Web Search:</strong> Automatic freshness detection plus manual Web search with clickable title + domain source chips.</li>
-        <li><strong>Vision + Search Accuracy:</strong> Multi-image inspection with OCR extraction, parallel web lookup, and explicit confidence levels.</li>
-        <li><strong>User Sovereignty:</strong> Strict per-user MongoDB isolation, single-use 6-digit email OTP verification, and one-click Markdown export.</li>
+        <li><strong>Speed &amp; Modes:</strong> Fast, Think, and Deep reasoning modes with Server-Sent Events streaming and smooth frame-paced rendering.</li>
+        <li><strong>Cited Live Web Search:</strong> Automatic freshness detection plus manual Web search toggle with clickable title + domain source chips.</li>
+        <li><strong>Multi-Image Vision + Search:</strong> Multi-image inspection with OCR extraction, parallel web verification, and explicit confidence levels without private facial identification.</li>
+        <li><strong>User Sovereignty:</strong> Google OAuth or 6-digit single-use email OTP verification, strict per-user isolated MongoDB chats, and one-click Markdown &amp; JSON export.</li>
       </ul>
 
       <h2>Who is RockGPT Built For?</h2>
@@ -304,6 +311,7 @@
       </p>
 
       <h2>How RockGPT Differs from Generic Chatbots</h2>
+      <div class="table-wrap">
       <table class="comparison-table">
         <thead>
           <tr>
@@ -315,26 +323,33 @@
         <tbody>
           <tr>
             <td>Time to First Token</td>
-            <td>Sub-second progressive streaming</td>
+            <td>Sub-second progressive streaming across Fast, Think &amp; Deep modes</td>
             <td>Frequent multi-second pauses</td>
           </tr>
           <tr>
+            <td>Live Cited Web Search</td>
+            <td>Auto-detected &amp; manual search with clickable source chips</td>
+            <td>Often stale or uncited summaries</td>
+          </tr>
+          <tr>
             <td>Multimodal Vision</td>
-            <td>Native image & screenshot parsing</td>
+            <td>Multi-image OCR + parallel web verification &amp; confidence rating</td>
             <td>Often locked behind paywalls</td>
           </tr>
           <tr>
             <td>Account Privacy</td>
-            <td>Zero data selling; bcrypt + email OTP + isolated chats</td>
-            <td>Heavy tracking & ad targeting</td>
+            <td>Zero data selling; bcrypt + 6-digit email OTP + Google OAuth + isolated MongoDB chats</td>
+            <td>Heavy tracking &amp; ad targeting</td>
           </tr>
           <tr>
             <td>Chat Portability</td>
-            <td>One-click Markdown export</td>
+            <td>One-click Markdown &amp; JSON export</td>
             <td>Vendor lock-in</td>
           </tr>
         </tbody>
       </table>
+      </div>
+      <p style="font-size: 13px; color: var(--muted);">Updated December 19, 2026 · Engineered by Suman Mansuri</p>
 
       <h2>Explore Further</h2>
       <p>

@@ -63,12 +63,14 @@ export const metadata: Metadata = {
         url: "/preview.png?v=20261125",
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: "RockGPT – Next-Generation AI Assistant",
       },
       {
         url: "/rockgpt-logo-2026.png?v=20261125",
         width: 512,
         height: 512,
+        type: "image/png",
         alt: "RockGPT Brand Mark",
       },
     ],
@@ -78,7 +80,12 @@ export const metadata: Metadata = {
     title: "RockGPT – Official AI Assistant & Workspace",
     description:
       "Ultra-fast, secure AI assistant by Suman Mansuri for coding, math, vision, and deep research.",
-    images: ["/preview.png?v=20261125"],
+    images: [
+      {
+        url: "/preview.png?v=20261125",
+        alt: "RockGPT – Next-Generation AI Assistant",
+      },
+    ],
   },
   appleWebApp: {
     capable: true,
@@ -127,6 +134,7 @@ const JSON_LD = {
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
       description:
         "Official RockGPT AI workspace engineered by Suman Mansuri for high-velocity chat, software engineering, and vision.",
+      publisher: { "@id": `${SITE_URL}/#organization` },
       potentialAction: {
         "@type": "SearchAction",
         target: `${SITE_URL}/?q={search_term_string}`,
@@ -163,12 +171,14 @@ const JSON_LD = {
       operatingSystem: "Web, iOS, Android, Windows, macOS",
       url: `${SITE_URL}/`,
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
-      dateModified: "2026-12-17",
+      screenshot: `${SITE_URL}/preview.png?v=20261125`,
+      dateModified: "2026-12-19",
       isAccessibleForFree: true,
       author: {
         "@type": "Person",
         name: "Suman Mansuri",
       },
+      publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
         { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
         { "@type": "Offer", name: "Plus", price: "149", priceCurrency: "INR" },
@@ -184,7 +194,13 @@ const JSON_LD = {
       name: "RockGPT – Official AI Assistant & Workspace by Suman Mansuri",
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: { "@id": `${SITE_URL}/#app` },
-      dateModified: "2026-12-17",
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/preview.png?v=20261125`,
+        width: 1200,
+        height: 630,
+      },
+      dateModified: "2026-12-19",
       speakable: {
         "@type": "SpeakableSpecification",
         cssSelector: ["#aeo-summary", ".aeo-answer", "h1"],
@@ -231,7 +247,7 @@ const JSON_LD = {
           name: "How does RockGPT secure accounts and chat history?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "RockGPT hashes passwords with bcrypt (12 salt rounds), verifies signups and password resets via 6-digit single-use HMAC-hashed OTPs, issues HTTP-only session cookies, and strictly isolates MongoDB chat histories per authenticated user ID.",
+            text: "RockGPT hashes passwords with bcrypt (12 salt rounds), verifies signups and password resets via 6-digit single-use HMAC-hashed email OTPs, supports Google OAuth, issues HTTP-only session cookies, and strictly isolates MongoDB chat histories per authenticated user ID.",
           },
         },
       ],

@@ -2,10 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Security & AI Safety Policy | RockGPT",
+  title: "Security & AI Safety Policy",
   description:
-    "Explore RockGPT cybersecurity architecture: bcrypt password hashing, single-use HMAC OTP verification, DDoS rate limiting, injection defense, and privacy guardrails.",
+    "Explore RockGPT cybersecurity architecture: bcrypt password hashing, single-use 6-digit HMAC OTP verification, Google OAuth, isolated MongoDB chats, DDoS rate limiting, and injection defense.",
   alternates: { canonical: "/security" },
+  openGraph: {
+    type: "article",
+    url: "/security",
+    title: "Security & AI Safety Policy | RockGPT",
+    description:
+      "RockGPT cybersecurity architecture: bcrypt hashing, single-use 6-digit HMAC OTPs, Google OAuth, isolated MongoDB chat storage, and CSRF/XSS defense.",
+    images: [{ url: "/preview.png?v=20261125", width: 1200, height: 630, type: "image/png", alt: "RockGPT Security Policy" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Security & AI Safety Policy | RockGPT",
+    description:
+      "RockGPT cybersecurity architecture: bcrypt hashing, single-use 6-digit HMAC OTPs, Google OAuth, isolated MongoDB chat storage, and CSRF/XSS defense.",
+    images: [{ url: "/preview.png?v=20261125", alt: "RockGPT Security Policy" }],
+  },
 };
 
 export default function SecurityPolicyPage() {
@@ -27,14 +42,15 @@ export default function SecurityPolicyPage() {
 
         <article className="policy-body">
           <h1>Security &amp; AI Safety Architecture</h1>
-          <p className="policy-updated">Last updated: December 17, 2026 · Engineered by Suman Mansuri</p>
+          <p className="policy-updated">Last updated: December 19, 2026 · Engineered by Suman Mansuri</p>
 
           <section>
             <h2>1. Authentication &amp; Credential Protection</h2>
             <p>
               Passwords are salted and hashed with bcrypt (cost factor 12) before storage in MongoDB Atlas. Authentication
-              routes enforce brute-force lockout (5 invalid attempts trigger a 15-minute cooldown), timing-safe HMAC-SHA256
-              6-digit OTP verification, single-use OTP destruction, and rotating refresh tokens.
+              supports verified Google OAuth alongside email/password sign-in enforced with brute-force lockout (5 invalid
+              attempts trigger a 15-minute cooldown), timing-safe HMAC-SHA256 6-digit OTP verification, single-use OTP
+              destruction, and isolated HTTP-only session cookies.
             </p>
           </section>
 
@@ -59,19 +75,20 @@ export default function SecurityPolicyPage() {
             <h2>4. Personal Privacy &amp; Safety Refusals</h2>
             <p>
               RockGPT monitors requests for attempts to harvest private personal information, credentials, or
-              exploitation material, refusing such queries immediately with a security and privacy notice.
+              exploitation material, refusing such queries immediately with a security and privacy notice—and never
+              performs facial identification of private individuals.
             </p>
           </section>
 
-          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: "13px" }}>
-            <a href="/">Home</a>
-            <a href="/rock-gpt">What is Rock GPT?</a>
-            <a href="/features">Features</a>
-            <a href="/how-it-works">How It Works</a>
-            <a href="/faq">FAQ</a>
-            <a href="/about">About</a>
-            <a href="/privacy">Privacy</a>
-            <a href="/terms">Terms</a>
+          <nav aria-label="Explore RockGPT" style={{ display: "flex", flexWrap: "wrap", gap: "14px", marginTop: "28px", paddingTop: "18px", borderTop: "1px solid var(--line)", fontSize: "13px" }}>
+            <Link href="/" style={{ color: "var(--muted)", textDecoration: "none" }}>Home</Link>
+            <a href="/rock-gpt" style={{ color: "var(--muted)", textDecoration: "none" }}>What is Rock GPT?</a>
+            <a href="/features" style={{ color: "var(--muted)", textDecoration: "none" }}>Features</a>
+            <a href="/how-it-works" style={{ color: "var(--muted)", textDecoration: "none" }}>How It Works</a>
+            <a href="/faq" style={{ color: "var(--muted)", textDecoration: "none" }}>FAQ</a>
+            <a href="/about" style={{ color: "var(--muted)", textDecoration: "none" }}>About</a>
+            <Link href="/privacy" style={{ color: "var(--muted)", textDecoration: "none" }}>Privacy</Link>
+            <Link href="/terms" style={{ color: "var(--muted)", textDecoration: "none" }}>Terms</Link>
           </nav>
         </article>
       </div>

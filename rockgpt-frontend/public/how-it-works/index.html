@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>How RockGPT Works – AI Assistant</title>
-    <meta name="description" content="Learn how RockGPT (Rock GPT) works: progressive token streaming, neural multimodal processing, privacy-preserving execution, and state-of-the-art inference." />
-    <meta name="keywords" content="How RockGPT Works, How Rock GPT Works, RockGPT architecture, streaming AI pipeline, multimodal AI reasoning" />
+    <meta name="description" content="Learn how RockGPT (Rock GPT) works: Fast/Think/Deep routing, live cited web search, multi-image vision+search, progressive SSE streaming, and isolated MongoDB chats." />
+    <meta name="keywords" content="How RockGPT Works, How Rock GPT Works, RockGPT architecture, live web search AI, multi-image vision pipeline" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://rockgpt-ten.vercel.app/how-it-works" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20261125" />
@@ -15,7 +15,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261125" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261125" />
     <link rel="icon" type="image/png" href="/rockgpt-brand.png?v=20261125" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125" />
+    <link rel="manifest" href="/site.webmanifest?v=20261125" />
+    <link rel="alternate" type="text/plain" title="RockGPT LLM Summary" href="https://rockgpt-ten.vercel.app/llms.txt" />
+    <link rel="alternate" type="text/plain" title="RockGPT Full Technical Context" href="https://rockgpt-ten.vercel.app/llms-full.txt" />
+    <meta name="theme-color" content="#060608" />
     <meta name="application-name" content="RockGPT" />
     <meta name="msvalidate.01" content="E94F2541019B816DCB5BDE82968FE25F" />
 
@@ -23,18 +27,21 @@
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://rockgpt-ten.vercel.app/how-it-works" />
     <meta property="og:title" content="How RockGPT Works – AI Assistant" />
-    <meta property="og:description" content="Discover the technical architecture, progressive streaming, and multimodal processing pipeline behind RockGPT (Rock GPT)." />
-    <meta property="og:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:description" content="Discover RockGPT's pipeline: Fast/Think/Deep routing, live cited web search, multi-image vision+search, and isolated MongoDB chats." />
+    <meta property="og:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
     <meta property="og:site_name" content="RockGPT" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="How RockGPT Works – AI Assistant" />
-    <meta name="twitter:description" content="Discover the technical architecture, progressive streaming, and multimodal processing pipeline behind RockGPT (Rock GPT)." />
-    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
+    <meta name="twitter:description" content="Discover RockGPT's pipeline: Fast/Think/Deep routing, live cited web search, multi-image vision+search, and isolated MongoDB chats." />
+    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta name="twitter:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -67,7 +74,7 @@
           "@id": "https://rockgpt-ten.vercel.app/how-it-works#webpage",
           "name": "How to Use RockGPT (Rock GPT) for High-Performance AI Assistance",
           "description": "Step-by-step guide explaining how RockGPT ingests prompts and images, checks live web search, streams tokens smoothly, and secures chats.",
-          "dateModified": "2026-12-17",
+          "dateModified": "2026-12-19",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [".hero h1", ".hero p", ".step-content h3", ".step-content p"]
@@ -78,23 +85,28 @@
           "step": [
             {
               "@type": "HowToStep",
-              "name": "1. Input Query, Voice, or Images",
-              "text": "Ask in English, Hindi, Gujarati, or Hinglish, dictate via microphone, or attach client-resized images and documents in the composer."
+              "name": "1. Multimodal Prompt & Multi-Image Ingestion",
+              "text": "Ask in English, Hindi, Gujarati, or Hinglish, dictate via microphone, or attach documents and multiple photos resized client-side up to 1600px JPEG."
             },
             {
               "@type": "HowToStep",
-              "name": "2. Smart Routing & Parallel Web Search",
-              "text": "RockGPT selects Fast, Think, or Deep reasoning mode and automatically runs cited web search (or vision OCR + search) when fresh facts are needed."
+              "name": "2. Fast / Think / Deep Routing & Live Web Search",
+              "text": "RockGPT selects Fast, Think, or Deep reasoning mode, runs live cited web search automatically or via + -> Web search, and performs OCR plus parallel web verification on images with explicit Confidence levels."
             },
             {
               "@type": "HowToStep",
-              "name": "3. Real-Time Smooth Token Streaming",
-              "text": "Tokens stream over Server-Sent Events with smooth progressive rendering and clickable source chips."
+              "name": "3. Real-Time Inference & SSE Streaming",
+              "text": "Tokens stream over Server-Sent Events with smooth progressive rendering, Stop control, and one-tap Retry."
             },
             {
               "@type": "HowToStep",
-              "name": "4. Actionable Markdown, Code & Audio",
-              "text": "Inspect syntax-highlighted code, KaTeX math, or listen aloud directly in the workspace."
+              "name": "4. Markdown, KaTeX Math, Code & Source Chips",
+              "text": "Inspect sanitized Markdown, syntax-highlighted code blocks, KaTeX formulas, clickable title + domain source chips, and optional speech playback."
+            },
+            {
+              "@type": "HowToStep",
+              "name": "5. Isolated MongoDB Persistence & Auth Security",
+              "text": "Guests try a 3-minute preview while signed-in accounts authenticate via Google OAuth or 6-digit single-use HMAC-hashed email OTPs with isolated MongoDB chat histories."
             }
           ]
         },
@@ -215,7 +227,7 @@
         border-radius: 50%;
         display: grid;
         place-items: center;
-        shrink: 0;
+        flex-shrink: 0;
         font-size: 15px;
         border: 1px solid rgba(255, 255, 255, 0.2);
       }
@@ -287,9 +299,9 @@
         <div class="step-item">
           <div class="step-num">1</div>
           <div class="step-content">
-            <h3>Multimodal Prompt Ingestion</h3>
+            <h3>Multimodal Prompt &amp; Multi-Image Ingestion</h3>
             <p>
-              When you submit a query, RockGPT processes both text and optional attachments (images, code files, or text documents). Attachments are safely encoded and combined with your query into a structured payload.
+              Submit text, voice dictation, documents, or multiple photos. Attached images are resized client-side up to 1600px JPEG, combined with your prompt, and verified against injection and safety rules.
             </p>
           </div>
         </div>
@@ -297,9 +309,9 @@
         <div class="step-item">
           <div class="step-num">2</div>
           <div class="step-content">
-            <h3>Context Window Assembly & Privacy Sanitization</h3>
+            <h3>Fast / Think / Deep Routing &amp; Live Web Search</h3>
             <p>
-              The application assembles conversation history so the assistant maintains conversational context across replies. All payloads pass through client-side and server-side validation to ensure integrity and prevent injection.
+              RockGPT selects Fast, Think, or Deep reasoning mode, automatically checks live web search for time-sensitive queries (or manual + Web search), and runs OCR + parallel web verification on uploaded images with explicit Confidence levels.
             </p>
           </div>
         </div>
@@ -307,9 +319,9 @@
         <div class="step-item">
           <div class="step-num">3</div>
           <div class="step-content">
-            <h3>Real-Time Inference & SSE Streaming</h3>
+            <h3>Real-Time Inference &amp; SSE Streaming</h3>
             <p>
-              Rather than waiting for the complete response to generate in a black box, RockGPT establishes a Server-Sent Events (SSE) stream. Tokens are pushed to your screen within milliseconds of neural computation.
+              RockGPT establishes a Server-Sent Events (SSE) stream so tokens appear smoothly via progressive frame-paced rendering within sub-second warm latency, complete with Stop and Retry controls.
             </p>
           </div>
         </div>
@@ -317,9 +329,9 @@
         <div class="step-item">
           <div class="step-num">4</div>
           <div class="step-content">
-            <h3>Progressive Markdown & Syntax Rendering</h3>
+            <h3>Markdown, KaTeX Math, Code &amp; Source Chips</h3>
             <p>
-              Incoming tokens are parsed in real time into GitHub-flavored Markdown. Code blocks receive immediate syntax highlighting, tables format dynamically, and mathematical formulas align cleanly.
+              Incoming tokens render in real time into sanitized GitHub-flavored Markdown, syntax-highlighted code blocks, KaTeX math formulas, clickable title + domain source chips, and optional speech playback.
             </p>
           </div>
         </div>
@@ -327,13 +339,14 @@
         <div class="step-item">
           <div class="step-num">5</div>
           <div class="step-content">
-            <h3>Isolated Cloud Persistence & Security</h3>
+            <h3>Isolated MongoDB Persistence &amp; Auth Security</h3>
             <p>
-              Conversations persist reliably. Guests can preview immediately, while signed-in members get per-user isolated MongoDB Atlas chat synchronization protected by bcrypt hashing, 6-digit email OTP verification, and HTTP-only JWT cookies.
+              Guests receive a 3-minute preview immediately, while signed-in users authenticate via Google OAuth or 6-digit single-use HMAC-hashed email OTPs, bcrypt hashing, HTTP-only JWT cookies, and per-user isolated MongoDB chat histories.
             </p>
           </div>
         </div>
       </div>
+      <p style="font-size: 13px; color: var(--muted);">Updated December 19, 2026 · Engineered by Suman Mansuri</p>
 
       <h2>Learn More About RockGPT</h2>
       <p>

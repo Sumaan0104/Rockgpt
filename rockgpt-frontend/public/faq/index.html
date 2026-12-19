@@ -17,7 +17,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261125" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261125" />
     <link rel="icon" type="image/png" href="/rockgpt-brand.png?v=20261125" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125" />
+    <link rel="manifest" href="/site.webmanifest?v=20261125" />
+    <meta name="theme-color" content="#060608" />
     <meta name="application-name" content="RockGPT" />
     <meta name="msvalidate.01" content="E94F2541019B816DCB5BDE82968FE25F" />
 
@@ -25,18 +27,21 @@
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://rockgpt-ten.vercel.app/faq" />
     <meta property="og:title" content="RockGPT FAQ – Frequently Asked Questions" />
-    <meta property="og:description" content="Frequently asked questions about RockGPT (Rock GPT): features, pricing, privacy, and account security." />
-    <meta property="og:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:description" content="Frequently asked questions about RockGPT (Rock GPT): live cited web search, Fast/Think/Deep modes, multi-image vision+search, 6-digit email OTP, Google OAuth, and privacy." />
+    <meta property="og:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
     <meta property="og:site_name" content="RockGPT" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="RockGPT FAQ – Frequently Asked Questions" />
-    <meta name="twitter:description" content="Frequently asked questions about RockGPT (Rock GPT): features, pricing, privacy, and account security." />
-    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
+    <meta name="twitter:description" content="Frequently asked questions about RockGPT (Rock GPT): live cited web search, Fast/Think/Deep modes, multi-image vision+search, 6-digit email OTP, Google OAuth, and privacy." />
+    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta name="twitter:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
 
     <!-- Schema.org FAQPage Structured Data -->
     <script type="application/ld+json">
@@ -69,7 +74,7 @@
           "@id": "https://rockgpt-ten.vercel.app/faq#webpage",
           "name": "RockGPT FAQ – Frequently Asked Questions",
           "url": "https://rockgpt-ten.vercel.app/faq",
-          "dateModified": "2026-12-17",
+          "dateModified": "2026-12-19",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [".hero h1", ".hero p", ".faq-item h2", ".faq-item p"]
@@ -83,7 +88,7 @@
               "name": "What is RockGPT (also referred to as Rock GPT)?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "RockGPT (Rock GPT), created by Suman Mansuri, is a modern AI assistant designed for real-time streaming conversations, live cited web search, multi-image vision inspection, code debugging, mathematics, and multilingual help in English, Hindi, Gujarati, and Hinglish."
+                "text": "RockGPT (Rock GPT), created by Suman Mansuri, is a modern AI assistant with Fast, Think, and Deep reasoning modes designed for real-time streaming conversations, live cited web search, multi-image vision inspection, code debugging, mathematics, and multilingual help in English, Hindi, Gujarati, and Hinglish."
               }
             },
             {
@@ -91,7 +96,7 @@
               "name": "Is RockGPT free to use?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. RockGPT offers a Free Tier accessible immediately without mandatory registration. Signed-in users receive per-user isolated cloud chat history, and optional Plus and Pro tiers support higher usage."
+                "text": "Yes. RockGPT offers a 3-minute guest preview and a Free Tier via email OTP or Google OAuth. Signed-in users receive per-user isolated MongoDB cloud chat history, and optional Plus (₹149/mo) and Pro (₹399/mo) tiers support higher usage."
               }
             },
             {
@@ -99,7 +104,7 @@
               "name": "How does real-time streaming and live web search work in RockGPT?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "RockGPT streams tokens progressively over Server-Sent Events (SSE) with smooth frame rendering. You can toggle Web search in the composer '+' menu, or let RockGPT automatically search the web for fresh news, prices, weather, and current facts, returning clickable title and domain source chips."
+                "text": "RockGPT streams tokens progressively over Server-Sent Events (SSE) across Fast, Think, and Deep modes. You can toggle Web search in the composer '+' menu, or let RockGPT automatically search the web for fresh news, prices, weather, and current facts, returning clickable title and domain source chips."
               }
             },
             {
@@ -115,7 +120,7 @@
               "name": "How does RockGPT protect my privacy and account?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "RockGPT hashes passwords with bcrypt (12 salt rounds), verifies signups and password resets with single-use 6-digit HMAC-hashed email OTPs, uses HTTP-only JWT cookies, and isolates MongoDB chat histories strictly by authenticated user ID."
+                "text": "RockGPT hashes passwords with bcrypt (12 salt rounds), verifies signups and password resets with single-use 6-digit HMAC-hashed email OTPs, supports Google OAuth, uses HTTP-only JWT cookies, and isolates MongoDB chat histories strictly by authenticated user ID."
               }
             },
             {
@@ -123,7 +128,7 @@
               "name": "Can I export or pin my chat history?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. RockGPT lets you search, rename, pin, delete, and export conversation transcripts as structured Markdown."
+                "text": "Yes. RockGPT lets you search, rename, pin, soft-delete (with 6-second Undo recovery), and export conversation transcripts as Markdown or JSON."
               }
             },
             {
@@ -306,21 +311,21 @@
         <article class="faq-item">
           <h2>What is RockGPT (also written as Rock GPT)?</h2>
           <p>
-            RockGPT (Rock GPT), created by Suman Mansuri ("Rock"), is a modern, high-speed artificial intelligence assistant designed for real-time streaming conversations, live cited web search, multi-image vision inspection, code debugging, and cognitive productivity.
+            RockGPT (Rock GPT), created by Suman Mansuri ("Rock"), is a modern, high-speed artificial intelligence assistant with Fast, Think, and Deep reasoning modes designed for real-time streaming conversations, live cited web search, multi-image vision inspection, code debugging, and cognitive productivity.
           </p>
         </article>
 
         <article class="faq-item">
           <h2>Is RockGPT free to use?</h2>
           <p>
-            Yes. RockGPT offers a generous Free Tier accessible immediately without mandatory registration. Optional Plus and Pro tiers support higher throughput and priority access.
+            Yes. RockGPT offers a 3-minute guest preview immediately and a Free Tier via 6-digit email OTP verification or Google OAuth. Optional Plus (₹149/month) and Pro (₹399/month) tiers support higher throughput and priority access.
           </p>
         </article>
 
         <article class="faq-item">
           <h2>How do real-time streaming and live web search work?</h2>
           <p>
-            RockGPT streams tokens progressively over Server-Sent Events (SSE) with smooth progressive rendering. You can manually enable Web search from the composer "+" menu or ask current-events questions—RockGPT automatically searches the web when fresh facts are needed and renders clickable title + domain source chips beneath replies.
+            RockGPT streams tokens progressively over Server-Sent Events (SSE) across Fast, Think, and Deep modes. You can manually enable Web search from the composer "+" menu or ask current-events questions—RockGPT automatically searches the web when fresh facts are needed and renders clickable title + domain source chips beneath replies.
           </p>
         </article>
 
@@ -334,14 +339,14 @@
         <article class="faq-item">
           <h2>How does RockGPT protect my privacy and account security?</h2>
           <p>
-            RockGPT does not sell user data or share private conversations with third parties. Passwords are hashed with bcrypt (12 salt rounds), account signups and resets verify via single-use 6-digit HMAC-hashed email OTPs, sessions use HTTP-only JWT cookies, and MongoDB chat histories are isolated strictly by your authenticated user ID.
+            RockGPT does not sell user data or share private conversations with third parties. Passwords are hashed with bcrypt (12 salt rounds), account signups and resets verify via single-use 6-digit HMAC-hashed email OTPs alongside Google OAuth support, sessions use HTTP-only JWT cookies, and MongoDB chat histories are isolated strictly by your authenticated user ID.
           </p>
         </article>
 
         <article class="faq-item">
           <h2>Can I export or organize my chat conversations?</h2>
           <p>
-            Yes. Signed-in users can create, search, rename, pin, delete, and export active conversation transcripts into structured Markdown or text files.
+            Yes. Signed-in users can create, search, rename, pin, soft-delete (with 6-second Undo recovery), and export conversation transcripts into Markdown or JSON files.
           </p>
         </article>
 
@@ -352,6 +357,7 @@
           </p>
         </article>
       </div>
+      <p style="font-size: 13px; color: var(--muted);">Updated December 19, 2026 · Engineered by Suman Mansuri</p>
 
       <div class="cta-card">
         <h2 style="margin-top: 0; color: #fff;">Have a Question Not Listed Here?</h2>

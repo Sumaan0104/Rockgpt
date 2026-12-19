@@ -16,6 +16,10 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261125" />
     <link rel="icon" type="image/png" href="/rockgpt-brand.png?v=20261125" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261125" />
+    <link rel="manifest" href="/site.webmanifest?v=20261125" />
+    <link rel="alternate" type="text/plain" title="RockGPT LLM Summary" href="https://rockgpt-ten.vercel.app/llms.txt" />
+    <link rel="alternate" type="text/plain" title="RockGPT Full Technical Context" href="https://rockgpt-ten.vercel.app/llms-full.txt" />
+    <meta name="theme-color" content="#060608" />
     <meta name="application-name" content="RockGPT" />
     <meta name="msvalidate.01" content="E94F2541019B816DCB5BDE82968FE25F" />
 
@@ -23,19 +27,21 @@
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://rockgpt-ten.vercel.app/about" />
     <meta property="og:title" content="About RockGPT – Next-Gen AI Assistant" />
-    <meta property="og:description" content="Learn about the mission and engineering values behind RockGPT (Rock GPT)." />
-    <meta property="og:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:description" content="Learn about the mission, live cited web search, Fast/Think/Deep reasoning, multi-image vision, and privacy architecture behind RockGPT (Rock GPT)." />
+    <meta property="og:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:secure_url" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
     <meta property="og:site_name" content="RockGPT" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="About RockGPT – Next-Gen AI Assistant" />
-    <meta name="twitter:description" content="Learn about the mission and engineering values behind RockGPT (Rock GPT)." />
-    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125" />
+    <meta name="twitter:description" content="Learn about the mission, live cited web search, Fast/Think/Deep reasoning, multi-image vision, and privacy architecture behind RockGPT (Rock GPT)." />
+    <meta name="twitter:image" content="https://rockgpt-ten.vercel.app/preview.png?v=20261125" />
+    <meta name="twitter:image:alt" content="RockGPT – Official AI Assistant & Workspace" />
 
     <!-- Schema.org Structured Data -->
     <script type="application/ld+json">
@@ -60,7 +66,13 @@
               "url": "https://rockgpt-ten.vercel.app/rockgpt-logo-2026.png?v=20261125",
               "width": 512,
               "height": 512
-            }
+            },
+            "founder": {
+              "@type": "Person",
+              "name": "Suman Mansuri",
+              "alternateName": "Rock"
+            },
+            "sameAs": ["https://github.com/Sumaan0104/Rockgpt"]
           }
         },
         {
@@ -68,8 +80,8 @@
           "@id": "https://rockgpt-ten.vercel.app/about#webpage",
           "name": "About RockGPT",
           "url": "https://rockgpt-ten.vercel.app/about",
-          "description": "Information about the RockGPT (Rock GPT) project, creator Suman Mansuri (Rock), cited web search, vision+search pipeline, and privacy architecture.",
-          "dateModified": "2026-12-17",
+          "description": "Information about the RockGPT (Rock GPT) project, creator Suman Mansuri (Rock), cited web search, Fast/Think/Deep modes, multi-image vision+search pipeline, and privacy architecture.",
+          "dateModified": "2026-12-19",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": ["main h1", "main h2", "main p"]
@@ -179,7 +191,7 @@
       h1 { font-size: 38px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px; line-height: 1.2; }
       h2 { font-size: 22px; font-weight: 700; margin-top: 36px; margin-bottom: 12px; color: #fff; }
       p { color: var(--muted); margin-bottom: 18px; font-size: 16px; }
-      .values-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin: 28px 0; }
+      .values-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; margin: 28px 0; }
       .val-card {
         background: var(--card);
         border: 1px solid var(--border);
@@ -256,27 +268,28 @@
       <h2>Engineering Principles</h2>
       <div class="values-grid">
         <div class="val-card">
-          <h3>1. Extreme Latency Reduction</h3>
-          <p>Every millisecond matters. We optimize token streaming pipelines so output arrives before your train of thought is interrupted.</p>
+          <h3>1. Fast, Think &amp; Deep Speed</h3>
+          <p>Every millisecond matters. We route queries across Fast, Think, and Deep modes with progressive SSE streaming and live cited web search.</p>
         </div>
         <div class="val-card">
           <h3>2. Absolute User Privacy</h3>
-          <p>We do not broker user chat data. Your work belongs to you, with optional two-factor authentication for hardened security.</p>
+          <p>We never broker user chat data. Accounts are secured with bcrypt, 6-digit single-use email OTPs, Google OAuth, and isolated MongoDB chats.</p>
         </div>
         <div class="val-card">
           <h3>3. Zero Interface Friction</h3>
           <p>No unnecessary popups, banners, or decorative bloat. An intuitive floating capsule composer that puts communication front and center.</p>
         </div>
         <div class="val-card">
-          <h3>4. Multimodal Versatility</h3>
-          <p>From complex TypeScript debugging to architectural diagram inspection, RockGPT bridges text and vision seamlessly.</p>
+          <h3>4. Multi-Image Vision + Search</h3>
+          <p>From TypeScript debugging to multi-image OCR and web-verified visual inspection with explicit confidence ratings, RockGPT bridges text and vision seamlessly.</p>
         </div>
       </div>
 
-      <h2>Creator & Development</h2>
+      <h2>Creator &amp; Development</h2>
       <p>
-        RockGPT was architected and developed by <strong>Suman Mansuri</strong> with a vision to deliver a premium, production-grade cognitive tool that developers, students, and researchers can rely on daily.
+        RockGPT was architected and developed by <strong>Suman Mansuri</strong> ("Rock") with a vision to deliver a premium, production-grade cognitive tool that developers, students, and researchers can rely on daily.
       </p>
+      <p style="font-size: 13px; color: var(--muted);">Updated December 19, 2026 · Engineered by Suman Mansuri</p>
 
       <h2>Explore RockGPT</h2>
       <p>
