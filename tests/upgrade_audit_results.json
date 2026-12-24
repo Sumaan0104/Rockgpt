@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T05:55:25.100Z",
+  "timestamp": "2026-12-24T06:01:45.513Z",
   "passed": 21,
   "failed": 0,
   "skipped": [],
@@ -68,13 +68,13 @@
       "section": "PDF E2E",
       "name": "Digital text PDF Q&A extracts exact invoice number, amount & page citation",
       "status": "PASS",
-      "detail": "first=351ms total=454ms reply=\"Based on the provided PDF content:  *   **Invoice Number:** RK-2026-99 *   **Total Amount:** Rs 4850  **Citation:** [Pag\""
+      "detail": "first=705ms total=779ms reply=\"**Invoice Number:** RK-2026-99 [Page 1]   **Total Amount:** Rs 4,850 [Page 1]\""
     },
     {
       "section": "PDF E2E",
       "name": "Multi-turn PDF follow-up remembers Page 2 warranty & delivery date without re-uploading",
       "status": "PASS",
-      "detail": "first=410ms reply=\"*   **Warranty Duration:** 24 Months *   **Delivery Date:** March 15, 2026  **Citation:** [Page 2 of 2]\""
+      "detail": "first=495ms reply=\"Warranty: 24 months. Delivery date: March 15, 2026. [Page 2]\""
     },
     {
       "section": "PDF E2E",
@@ -86,13 +86,13 @@
       "section": "PDF E2E",
       "name": "Scanned PDF OCR read bitmap text accurately via multimodal Gemini",
       "status": "PASS",
-      "detail": "first=4573ms total=4720ms readExact=true reply=\"There is no code written on [Page 1] of the PDF. The page only contains the text:  `SCAN 9042`\""
+      "detail": "first=2566ms total=2730ms readExact=true reply=\"There is no code written on [Page 1] of the PDF. It only contains the text:  `SCAN 9042`\""
     },
     {
       "section": "Web Search E2E",
       "name": "Returns synthesized answer with live source chips and zero raw 【...】 markers",
       "status": "PASS",
-      "detail": "first=711ms total=810ms sources=1 reply=\"The current Node.js LTS release is **v26.15.1** (codenamed **Lithium**).  It was released on **December 17, 2026**.\""
+      "detail": "first=2190ms total=2241ms sources=5 reply=\"The current Node.js Long‑Term Support (LTS) release is **Node.js 26.15.1** (code‑named “Lithium”), which was published on 2026‑12‑17.\""
     },
     {
       "section": "SEO & Schema",

@@ -79,13 +79,19 @@ export function resolveSearchContext(
   messages: { role?: string; content?: string }[] = [],
   { explicitWebSearch = false, hasImages = false }: { explicitWebSearch?: boolean; hasImages?: boolean } = {}
 ): { useSearch: boolean; reason: string; toolChoice?: "required" | "auto"; searchQuery: string } {
-  const q = String(query || "").trim();
+  const rawQ = String(query || "").trim();
+  const hasEmbeddedAttachment = /\[(?:PDF Document|Attached File|Prior Attachment)/i.test(rawQ);
+  const q = rawQ.split(/\n+\s*\[(?:PDF Document|Attached File|Prior Attachment)/i)[0].trim() || rawQ;
   const contextualQuery = rewriteFollowUpSearchQuery(q, messages);
   if (explicitWebSearch) {
     return { useSearch: true, reason: "manual", toolChoice: "required", searchQuery: contextualQuery || q };
   }
-  if (!q || hasImages) {
-    return { useSearch: false, reason: hasImages ? "handled_by_media" : "empty", searchQuery: q };
+  if (!q || hasImages || hasEmbeddedAttachment) {
+    return {
+      useSearch: false,
+      reason: hasImages || hasEmbeddedAttachment ? "handled_by_media" : "empty",
+      searchQuery: q,
+    };
   }
   if (NO_SEARCH_REGEX.test(q)) {
     return { useSearch: false, reason: "casual_or_identity", searchQuery: q };
@@ -571,11 +577,19 @@ async function tryExternalSearchFallback(query: string, timeoutMs = 5500): Promi
     } catch {}
   }
 
-  if (!/\b(btc|bitcoin|ethereum|stock price|gold rate|weather|live score|exchange rate)\b/i.test(query)) {
-    const cleanTopic = query.replace(/\b(current price|price today|price|cost|specs|review|accessories|care|notes)\b/gi, "").replace(/\s+/g, " ").trim() || query;
+  if (!/\b(btc|bitcoin|ethereum|stock price|gold rate|weather|live score|exchange rate)\b/i.test(query) && !/\[(?:PDF Document|Attached File|Prior Attachment)/i.test(query)) {
+    const cleanTopic = query
+      .replace(/^(?:what|who|where|when|why|how|which)\s+(?:is|are|was|were|did|does|do)\s+(?:the\s+)?/i, "")
+      .replace(/\b(current price|price today|price|cost|specs|review|accessories|care|notes)\b/gi, "")
+      .replace(/[?!.]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleanTopic || cleanTopic.length < 3 || /^(what|who|where|when|why|how|which|is|the|this|that|it)$/i.test(cleanTopic)) {
+      return null;
+    }
     const candidates = [cleanTopic];
     const shortWords = cleanTopic.split(/\s+/).slice(0, 3).join(" ");
-    if (shortWords && shortWords !== cleanTopic) candidates.push(shortWords);
+    if (shortWords && shortWords.length >= 4 && shortWords !== cleanTopic) candidates.push(shortWords);
 
     try {
       const ddgResp = await fetch(

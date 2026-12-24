@@ -460,9 +460,10 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
     const hasTextPdf = pdfResults.some((p) => p.ok);
     const hasMedia = hasImages || hasMultimodalPdf;
 
+    const hasAttachmentText = /\[(?:PDF Document|Attached File|Prior Attachment)/i.test(lastUserText);
     const searchDecision = resolveSearchContext(lastUserText, trimmedInput, {
       explicitWebSearch: Boolean(webSearch),
-      hasImages: hasMedia || hasTextPdf,
+      hasImages: hasMedia || hasTextPdf || hasAttachmentText,
     });
     const searchQuery = searchDecision.searchQuery || lastUserText;
 
@@ -726,6 +727,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             } catch (e) {
               clientAbortController.signal.removeEventListener("abort", onParentAbort);
               if (e.name === "AbortError" && clientAbortController.signal.aborted) break;
+              if (isAiSuccess) return true;
               if (e.status === 429 || /rate limit|429/i.test(e.message || "")) {
                 markModelRateLimited(model, e.message);
               }
@@ -733,7 +735,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             }
           }
           if (useBrowserSearchTool && searchMs === 0) searchMs = Date.now() - searchStart;
-          return false;
+          return isAiSuccess;
         };
 
         let streamed = await runGroqStream(searchDecision.useSearch);
@@ -741,7 +743,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
         let fallbackSearchAnswer = "";
 
         // Fallback when web search timed out or failed: try REST search key -> normal answer with brief notice
-        if (!streamed && searchDecision.useSearch && !isClosed && !clientAbortController.signal.aborted) {
+        if (!streamed && !isAiSuccess && searchDecision.useSearch && !isClosed && !clientAbortController.signal.aborted) {
           const ext = await runSingleWebSearch(searchQuery, {
             groqApiKey: null,
             timeoutMs: 5500,

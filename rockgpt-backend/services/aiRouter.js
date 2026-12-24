@@ -57,13 +57,19 @@ export function rewriteFollowUpSearchQuery(query = "", messages = []) {
  * Context-aware classifier & search query resolver.
  */
 export function resolveSearchContext(query = "", messages = [], { explicitWebSearch = false, hasImages = false } = {}) {
-  const q = String(query || "").trim();
+  const rawQ = String(query || "").trim();
+  const hasEmbeddedAttachment = /\[(?:PDF Document|Attached File|Prior Attachment)/i.test(rawQ);
+  const q = rawQ.split(/\n+\s*\[(?:PDF Document|Attached File|Prior Attachment)/i)[0].trim() || rawQ;
   const contextualQuery = rewriteFollowUpSearchQuery(q, messages);
   if (explicitWebSearch) {
     return { useSearch: true, reason: "manual", toolChoice: "required", searchQuery: contextualQuery || q };
   }
-  if (!q || hasImages) {
-    return { useSearch: false, reason: hasImages ? "handled_by_media" : "empty", searchQuery: q };
+  if (!q || hasImages || hasEmbeddedAttachment) {
+    return {
+      useSearch: false,
+      reason: hasImages || hasEmbeddedAttachment ? "handled_by_media" : "empty",
+      searchQuery: q,
+    };
   }
   if (NO_SEARCH_REGEX.test(q)) {
     return { useSearch: false, reason: "casual_or_identity", searchQuery: q };

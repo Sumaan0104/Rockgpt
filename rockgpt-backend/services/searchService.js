@@ -340,11 +340,19 @@ async function tryExternalSearchFallback(query, timeoutMs = 5500) {
   }
 
   // Free zero-key fallback: DuckDuckGo Instant Answer + Wikipedia summary extract for verifiable factual lookups
-  if (!/\b(btc|bitcoin|ethereum|stock price|gold rate|weather|live score|exchange rate)\b/i.test(query)) {
-    const cleanTopic = query.replace(/\b(current price|price today|price|cost|specs|review|accessories|care|notes)\b/gi, "").replace(/\s+/g, " ").trim() || query;
+  if (!/\b(btc|bitcoin|ethereum|stock price|gold rate|weather|live score|exchange rate)\b/i.test(query) && !/\[(?:PDF Document|Attached File|Prior Attachment)/i.test(query)) {
+    const cleanTopic = query
+      .replace(/^(?:what|who|where|when|why|how|which)\s+(?:is|are|was|were|did|does|do)\s+(?:the\s+)?/i, "")
+      .replace(/\b(current price|price today|price|cost|specs|review|accessories|care|notes)\b/gi, "")
+      .replace(/[?!.]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleanTopic || cleanTopic.length < 3 || /^(what|who|where|when|why|how|which|is|the|this|that|it)$/i.test(cleanTopic)) {
+      return null;
+    }
     const candidates = [cleanTopic];
     const shortWords = cleanTopic.split(/\s+/).slice(0, 3).join(" ");
-    if (shortWords && shortWords !== cleanTopic) candidates.push(shortWords);
+    if (shortWords && shortWords.length >= 4 && shortWords !== cleanTopic) candidates.push(shortWords);
 
     try {
       const ddgResp = await fetch(
