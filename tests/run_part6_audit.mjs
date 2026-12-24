@@ -42,7 +42,7 @@ function check(section, name, ok, detail = "") {
 async function main() {
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
   const dbConnStart = Date.now();
-  await mongoose.connect(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 6000 });
+  await mongoose.connect(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 12000 });
   const dbConnectMs = Date.now() - dbConnStart;
 
   // Build full Express test app matching server.js security middleware

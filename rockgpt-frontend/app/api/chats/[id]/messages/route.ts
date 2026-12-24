@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit, getSessionState, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { createChatStream, type StreamAttachment, type WebSource } from "@/lib/ai-stream";
+import { inspectPdfAttachment, isPdfAttachment, type PdfInspectionResult } from "@/lib/pdf";
 import { globalStore, type StoredMessage } from "@/lib/store";
 import { proxyBackendRequest } from "@/lib/backend-auth";
 import { generateUUID } from "@/lib/utils";
@@ -127,7 +128,7 @@ export async function POST(
       const hydrateRes = await proxyBackendRequest(`/api/chats/${chatId}`, {
         method: "GET",
         user,
-        timeoutMs: 6000,
+        timeoutMs: 3000,
         clientIp,
       });
       if (hydrateRes.ok && hydrateRes.data) {
@@ -166,11 +167,63 @@ export async function POST(
     });
   }
 
-  const storedAttachments = (attachments || []).map((a) => ({
-    name: a?.name || "",
-    type: a?.type || "",
-    url: a?.url || a?.dataUrl,
-  }));
+  const inspectedAttachments: StreamAttachment[] = [];
+  const pdfErrors: string[] = [];
+
+  if (Array.isArray(attachments) && attachments.length > 0) {
+    const results = await Promise.all(
+      attachments.map(async (att): Promise<{ streamAtt: StreamAttachment; pdfRes?: PdfInspectionResult }> => {
+        if (isPdfAttachment(att)) {
+          const pdfRes = await inspectPdfAttachment(att, content);
+          if (!pdfRes.ok) {
+            return { streamAtt: att, pdfRes };
+          }
+          return {
+            streamAtt: {
+              ...att,
+              name: pdfRes.name,
+              type: "application/pdf",
+              size: pdfRes.byteSize,
+              text: pdfRes.formattedText,
+              historyText: pdfRes.historyExcerpt,
+              pdfInspected: true,
+              pdfMeta: {
+                totalPages: pdfRes.totalPages,
+                isLikelyScanned: pdfRes.isLikelyScanned,
+                needsMultimodal: pdfRes.needsMultimodal,
+                nonWsChars: pdfRes.nonWsChars,
+                truncated: pdfRes.truncated,
+                base64Data: pdfRes.base64Data,
+              },
+            },
+            pdfRes,
+          };
+        }
+        return { streamAtt: att };
+      })
+    );
+
+    for (const item of results) {
+      if (item.pdfRes && !item.pdfRes.ok) {
+        pdfErrors.push(item.pdfRes.error);
+      } else {
+        inspectedAttachments.push(item.streamAtt);
+      }
+    }
+  }
+
+  const storedAttachments = inspectedAttachments.map((a) => {
+    const isPdf = isPdfAttachment(a);
+    const rawUrl = String(a?.url || a?.dataUrl || "");
+    const storedText = a?.historyText || (a?.text ? String(a.text).slice(0, 8000) : "");
+    return {
+      name: a?.name || "",
+      type: a?.type || "",
+      url: isPdf && rawUrl.startsWith("data:") ? "" : rawUrl,
+      ...(storedText ? { text: storedText } : {}),
+      ...(a?.size ? { size: a.size } : {}),
+    };
+  });
 
   globalStore.saveMessage({
     id: generateUUID(),
@@ -182,7 +235,7 @@ export async function POST(
     created_at: new Date(),
   });
 
-  const userSavePromise = isAuthenticatedUser
+  const userSavePromise = isAuthenticatedUser && pdfErrors.length === 0
     ? proxyBackendRequest(`/api/chats/${chatId}/messages`, {
         method: "POST",
         user,
@@ -216,6 +269,16 @@ export async function POST(
           encoder.encode(`event: start\ndata: ${JSON.stringify({ chat_id: chatId })}\n\n`)
         );
 
+        // Fail honestly if any uploaded PDF failed validation/parsing (corrupt, encrypted, oversized)
+        if (pdfErrors.length > 0) {
+          const errMsg = `**Unable to read PDF attachment:**\n${pdfErrors.map((e) => `- ${e}`).join("\n")}`;
+          generationRecord.text = errMsg;
+          generationRecord.status = "error";
+          controller.enqueue(encoder.encode(`event: delta\ndata: ${JSON.stringify({ chunk: errMsg })}\n\n`));
+          controller.enqueue(encoder.encode(`event: done\ndata: ${JSON.stringify({ message_id: generateUUID() })}\n\n`));
+          return;
+        }
+
         // Security & Personal Privacy Guardrail check before LLM invocation
         const securityRefusal = detectSecurityOrPersonalConcern(content);
         if (securityRefusal) {
@@ -227,13 +290,22 @@ export async function POST(
             controller.enqueue(encoder.encode(`event: delta\ndata: ${JSON.stringify({ chunk })}\n\n`));
           }
         } else {
-          const prevMessages = globalStore
-            .getMessages(chatId)
-            .slice(-20)
-            .map((m: StoredMessage) => ({
+          const rawHistory = globalStore.getMessages(chatId).slice(-16);
+          const prevMessages = rawHistory.map((m: StoredMessage, idx: number) => {
+            const isLastStored = idx === rawHistory.length - 1;
+            let textContent = m.content || "";
+            if (!isLastStored && Array.isArray(m.attachments)) {
+              for (const att of m.attachments) {
+                if (att?.text && String(att.text).trim()) {
+                  textContent += `\n\n[Prior Attachment Context — ${att.name || "document"}]:\n${String(att.text).slice(0, 2800)}`;
+                }
+              }
+            }
+            return {
               role: m.role as "user" | "assistant",
-              content: m.content,
-            }));
+              content: textContent,
+            };
+          });
 
           let lastStatusLabel = "";
           const textStream = await createChatStream({
@@ -252,7 +324,7 @@ export async function POST(
             webSearch,
             instructions,
             image,
-            attachments,
+            attachments: inspectedAttachments,
             onStatus: (label) => {
               if (aborted || !label || label === lastStatusLabel) return;
               lastStatusLabel = label;

@@ -19,15 +19,17 @@ import {
   extractSourcesFromExecutedTools,
   filterAvailableModels,
   markModelRateLimited,
+  resolveSearchContext,
   selectGroqModels,
-  shouldUseWebSearch,
   trimHistoryWithSummary,
 } from "../services/aiRouter.js";
 import {
   getCachedSearch,
+  rankAndDeduplicateSources,
   runSingleWebSearch,
   setCachedSearch,
 } from "../services/searchService.js";
+import { inspectPdfAttachment, isPdfAttachment } from "../services/pdfService.js";
 import { streamVisionWithSearch } from "../services/visionService.js";
 
 const router = express.Router();
@@ -98,7 +100,7 @@ async function streamGeminiChat(messages, systemPrompt, fast, res, externalSigna
     },
   };
 
-  const modelsToTry = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+  const modelsToTry = ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"];
   let response = null;
 
   for (const modelName of modelsToTry) {
@@ -267,10 +269,54 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       }
     }
 
-    // Parallel DB work: resolve/create chat and save user message concurrently while Groq starts immediately
+    // Parallel DB work: inspect any PDF attachments + resolve/create chat concurrently
     const dbStart = Date.now();
     const trimmedInput = trimHistoryWithSummary(messages, { maxRecent: 10 });
     const lastMessage = trimmedInput[trimmedInput.length - 1];
+
+    const lastUserTextPre =
+      typeof lastMessage?.content === "string"
+        ? lastMessage.content
+        : Array.isArray(lastMessage?.content)
+        ? lastMessage.content
+            .filter((p) => p?.type === "text" && p?.text)
+            .map((p) => p.text)
+            .join("\n")
+        : "";
+
+    const pdfResults = [];
+    const pdfErrors = [];
+    if (lastMessage && Array.isArray(lastMessage.attachments)) {
+      const pdfIndices = [];
+      for (let idx = 0; idx < lastMessage.attachments.length; idx++) {
+        if (isPdfAttachment(lastMessage.attachments[idx])) pdfIndices.push(idx);
+      }
+      if (pdfIndices.length > 0) {
+        const inspected = await Promise.all(
+          pdfIndices.map((idx) => inspectPdfAttachment(lastMessage.attachments[idx], lastUserTextPre))
+        );
+        for (let k = 0; k < pdfIndices.length; k++) {
+          const origIdx = pdfIndices[k];
+          const resPdf = inspected[k];
+          if (!resPdf.ok) {
+            pdfErrors.push(resPdf.error);
+          } else {
+            pdfResults.push(resPdf);
+            lastMessage.attachments[origIdx] = {
+              ...lastMessage.attachments[origIdx],
+              text: resPdf.formattedText,
+              historyText: resPdf.historyExcerpt,
+              size: resPdf.byteSize,
+              pdfMeta: {
+                totalPages: resPdf.totalPages,
+                isLikelyScanned: resPdf.isLikelyScanned,
+                needsMultimodal: resPdf.needsMultimodal,
+              },
+            };
+          }
+        }
+      }
+    }
 
     const userObjectId =
       req.user && mongoose.Types.ObjectId.isValid(req.user._id)
@@ -327,11 +373,17 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                   userId: userObjectId,
                   role: "user",
                   content: typeof lastMessage.content === "string" ? lastMessage.content : "",
-                  attachments: (lastMessage.attachments || []).map((a) => ({
-                    name: a.name || "",
-                    type: a.type || "",
-                    url: a.url || "",
-                  })),
+                  attachments: (lastMessage.attachments || []).map((a) => {
+                    const isPdf = isPdfAttachment(a);
+                    const rawUrl = String(a.url || a.dataUrl || "");
+                    return {
+                      name: a.name || "",
+                      type: a.type || "",
+                      url: isPdf && rawUrl.startsWith("data:") ? "" : rawUrl,
+                      text: a.historyText || (a.text ? String(a.text).slice(0, 8000) : ""),
+                      size: Number(a.size) || 0,
+                    };
+                  }),
                   status: "complete",
                   createdAt: saveNow,
                 }),
@@ -374,6 +426,14 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
     let fullAssistantResponse = "";
     let collectedSources = [];
 
+    if (pdfErrors.length > 0) {
+      const errText = `**Unable to read PDF attachment:**\n${pdfErrors.map((e) => `- ${e}`).join("\n")}`;
+      res.write(`data: ${JSON.stringify({ token: errText })}\n\n`);
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.end();
+      return;
+    }
+
     if (hasPersonalOrSecurityConcern(lastUserText)) {
       fullAssistantResponse = SECURITY_CONCERN_REFUSAL;
       res.write(`data: ${JSON.stringify({ token: SECURITY_CONCERN_REFUSAL })}\n\n`);
@@ -387,16 +447,24 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       return;
     }
 
-    const hasMedia = trimmedInput.some(
+    const hasImages = trimmedInput.some(
       (m) =>
-        (m.attachments && m.attachments.some((a) => a.dataUrl)) ||
+        (m.attachments &&
+          m.attachments.some((a) => {
+            const u = a.dataUrl || a.url || "";
+            return typeof u === "string" && u.startsWith("data:image/");
+          })) ||
         (Array.isArray(m.content) && m.content.some((c) => c.type === "image_url"))
     );
+    const hasMultimodalPdf = pdfResults.some((p) => p.ok && p.needsMultimodal && p.base64Data);
+    const hasTextPdf = pdfResults.some((p) => p.ok);
+    const hasMedia = hasImages || hasMultimodalPdf;
 
-    const searchDecision = shouldUseWebSearch(lastUserText, {
+    const searchDecision = resolveSearchContext(lastUserText, trimmedInput, {
       explicitWebSearch: Boolean(webSearch),
-      hasImages: hasMedia,
+      hasImages: hasMedia || hasTextPdf,
     });
+    const searchQuery = searchDecision.searchQuery || lastUserText;
 
     let systemPrompt = buildSystemPrompt({
       fast: effectiveFast,
@@ -431,13 +499,15 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
       res.write(`data: ${JSON.stringify({ sources: collectedSources })}\n\n`);
     };
 
-    // 1. MULTI-IMAGE VISION + PARALLEL SEARCH PATH
+    // 1. MULTI-IMAGE VISION & MULTIMODAL/SCANNED PDF PATH
+    let visionHonestError = "";
     if (hasMedia && ACTIVE_GEMINI_KEY) {
       const visionRes = await streamVisionWithSearch({
         messages: trimmedInput,
         userQuestion: lastUserText,
         systemPrompt,
         fast: effectiveFast,
+        pdfAttachments: pdfResults,
         geminiKey: ACTIVE_GEMINI_KEY,
         groqApiKey: process.env.GROQ_API_KEY,
         onStatus: emitStatus,
@@ -446,21 +516,37 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
         signal: clientAbortController.signal,
       });
       if (visionRes.searchDurationMs) searchMs += visionRes.searchDurationMs;
+      if (visionRes.honestError) visionHonestError = visionRes.honestError;
       if (visionRes.ok) {
         handledByVision = true;
         isAiSuccess = true;
       }
     }
 
-    // 2. TEXT + REAL WEB SEARCH / GROQ STREAMING ENGINE
+    // If a scanned PDF or image-only request failed visual inspection cleanly, do NOT fabricate an answer in Groq
+    if (!handledByVision && (hasImages || pdfResults.some((p) => p.isLikelyScanned && p.nonWsChars < 50))) {
+      const honestFallback =
+        visionHonestError ||
+        (hasImages
+          ? "I couldn't inspect the uploaded image right now because the vision service is temporarily unavailable. Please try again in a moment."
+          : "I couldn't inspect that scanned PDF right now because visual OCR is temporarily unavailable. Please try again in a moment or upload crisp page screenshots.");
+      emitToken(honestFallback);
+      handledByVision = true;
+      isAiSuccess = true;
+    }
+
+    // 2. TEXT + PDF TEXT + REAL WEB SEARCH / GROQ STREAMING ENGINE
     if (!handledByVision) {
-      // Check 10-minute cache first when web search is active and single recent turn
-      if (searchDecision.useSearch && lastUserText) {
-        const cached = getCachedSearch(lastUserText, `chat:${resolvedMode}`);
+      if (hasTextPdf && !searchDecision.useSearch) {
+        emitStatus("Reading PDF...");
+      }
+      // Check 10-minute cache first when web search is active
+      if (searchDecision.useSearch && searchQuery) {
+        const cached = getCachedSearch(searchQuery, `chat:${resolvedMode}`);
         if (cached && cached.answer) {
           emitStatus("Searching the web...");
-          if (cached.sources?.length) emitSources(cached.sources);
-          const chunks = cached.answer.match(/.{1,16}/gs) || [cached.answer];
+          if (cached.sources?.length) emitSources(rankAndDeduplicateSources(cached.sources));
+          const chunks = cached.answer.match(/.{1,24}/gs) || [cached.answer];
           for (const chunk of chunks) {
             if (isClosed) break;
             emitToken(chunk);
@@ -471,7 +557,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
 
       if (!isAiSuccess) {
         let groqModels = selectGroqModels({
-          query: lastUserText,
+          query: searchQuery,
           messages: trimmedInput,
           mode: resolvedMode,
           useWebSearch: searchDecision.useSearch,
@@ -479,8 +565,9 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
 
         const groqMessages = [
           { role: "system", content: systemPrompt },
-          ...trimmedInput.map((m) => {
+          ...trimmedInput.map((m, idx) => {
             if (m.role === "system") return { role: "system", content: String(m.content || "") };
+            const isLastMsgItem = idx === trimmedInput.length - 1;
             let text = "";
             if (typeof m.content === "string") text = m.content;
             else if (Array.isArray(m.content)) {
@@ -491,7 +578,10 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             }
             if (m.attachments && Array.isArray(m.attachments)) {
               for (const a of m.attachments) {
-                if (a.text) text += `\n\n[Attachment ${a.name}]:\n${a.text}`;
+                if (a.text) {
+                  const limit = isLastMsgItem ? 22_000 : 3000;
+                  text += `\n\n[Attachment ${a.name}]:\n${String(a.text).slice(0, limit)}`;
+                }
               }
             }
             return {
@@ -527,7 +617,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
             clientAbortController.signal.addEventListener("abort", onParentAbort, { once: true });
 
             try {
-              const msgsForModel =
+              const baseMsgsForModel =
                 model === "openai/gpt-oss-safeguard-20b"
                   ? [
                       {
@@ -537,6 +627,14 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                       ...customMsgs.slice(-2),
                     ]
                   : customMsgs;
+              const msgsForModel =
+                useBrowserSearchTool && searchQuery !== lastUserText && baseMsgsForModel.length > 1
+                  ? baseMsgsForModel.map((msg, i) =>
+                      i === baseMsgsForModel.length - 1 && msg.role === "user"
+                        ? { ...msg, content: `${msg.content}\n\n[Resolved search topic: ${searchQuery}]` }
+                        : msg
+                    )
+                  : baseMsgsForModel;
               const callOpts = {
                 model,
                 max_completion_tokens:
@@ -549,7 +647,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                     : resolvedMode === "deep"
                     ? 6144
                     : 4096,
-                temperature: useBrowserSearchTool ? 0.35 : effectiveFast ? 0.35 : resolvedMode === "deep" ? 0.45 : 0.4,
+                temperature: useBrowserSearchTool ? 0.3 : effectiveFast ? 0.35 : resolvedMode === "deep" ? 0.45 : 0.4,
                 messages: msgsForModel,
                 stream: true,
               };
@@ -566,7 +664,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                 callOpts.tool_choice = searchDecision.toolChoice || "auto";
               }
 
-              const timeoutLimit = useBrowserSearchTool ? 11500 : 5500;
+              const timeoutLimit = useBrowserSearchTool ? 9500 : 7000;
               const stream = await groq.chat.completions.create(callOpts, {
                 timeout: timeoutLimit,
                 maxRetries: 0,
@@ -586,7 +684,7 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
                   if (isClosed || clientAbortController.signal.aborted) break;
                   const delta = chunk.choices?.[0]?.delta;
                   if (delta?.executed_tools) {
-                    const srcs = extractSourcesFromExecutedTools(delta.executed_tools);
+                    const srcs = rankAndDeduplicateSources(extractSourcesFromExecutedTools(delta.executed_tools));
                     if (srcs.length) emitSources(srcs);
                   }
                   const rawTok = delta?.content || "";
@@ -616,10 +714,10 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
               }
 
               if (isAiSuccess) {
-                if (useBrowserSearchTool && fullAssistantResponse.trim()) {
+                if (useBrowserSearchTool && fullAssistantResponse.trim() && collectedSources.length > 0) {
                   setCachedSearch(
-                    lastUserText,
-                    { answer: fullAssistantResponse.trim(), sources: collectedSources },
+                    searchQuery,
+                    { answer: fullAssistantResponse.trim(), sources: rankAndDeduplicateSources(collectedSources) },
                     `chat:${resolvedMode}`
                   );
                 }
@@ -644,12 +742,12 @@ router.post("/", authMiddleware, chatRateLimiter, dailyUsageLimit, async (req, r
 
         // Fallback when web search timed out or failed: try REST search key -> normal answer with brief notice
         if (!streamed && searchDecision.useSearch && !isClosed && !clientAbortController.signal.aborted) {
-          const ext = await runSingleWebSearch(lastUserText, {
+          const ext = await runSingleWebSearch(searchQuery, {
             groqApiKey: null,
             timeoutMs: 5500,
           });
           if (ext.ok && ext.answer) {
-            if (ext.sources?.length) emitSources(ext.sources);
+            if (ext.sources?.length) emitSources(rankAndDeduplicateSources(ext.sources));
             fallbackSearchAnswer = ext.answer;
             activeSystemPrompt = buildSystemPrompt({
               fast: effectiveFast,

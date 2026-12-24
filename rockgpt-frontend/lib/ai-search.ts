@@ -42,10 +42,13 @@ export function setSearchCache(query: string, value: CacheEntry["value"], mode =
 }
 
 const EXPLICIT_FRESH_REGEX =
-  /\b(latest|today|tonight|right now|currently|current|this week|this month|this year|2026|2027|breaking|news|headline|headlines|live score|scorecard|match result|points table|standings|weather|forecast|temperature|rain today|aqi|price of|current price|stock price|share price|market cap|exchange rate|usd to inr|eur to usd|btc|bitcoin|ethereum|crypto price|gold rate|silver rate|petrol price|diesel price|who is the current|who won|winner of|election|release date|latest version|current version|newest version|changelog|lts version|near me|open now|schedule|ipo)\b/i;
+  /\b(latest|today|yesterday|tonight|right now|currently|current|recent|recently|this week|this month|this year|last week|last month|2026|2027|breaking|news|headline|headlines|live score|scorecard|match result|points table|standings|weather|forecast|temperature|rain today|aqi|price of|current price|cost of|how much does|worth|stock price|share price|market cap|exchange rate|usd to inr|eur to usd|gbp to inr|btc|bitcoin|ethereum|crypto price|gold rate|silver rate|petrol price|diesel price|who is the current|who won|winner of|election|acquired|acquisition|merger|release date|released|latest version|current version|newest version|new version|changelog|release notes|lts version|near me|open now|schedule|ipo|fact check|fact-check|verify)\b/i;
 
 const ENTITY_OFFICE_REGEX =
-  /\b(who is the (?:pm|prime minister|president|ceo|cfo|chief minister|cm|governor|coach|captain|chancellor|mayor|chairman|head) of)\b/i;
+  /\b(who is the (?:pm|prime minister|president|ceo|cfo|cto|chief minister|cm|governor|coach|captain|chancellor|mayor|chairman|head) of)\b/i;
+
+const FOLLOWUP_ANAPHORA_REGEX =
+  /^(what about|how about|and what|and how|and who|its|their|his|her|it|is it|are they|did they|compare with|vs\.?|same for|latest on|what'?s the latest)\b|\b(it|its|they|their|that|this|he|his|she|her|the same)\b/i;
 
 const NO_SEARCH_REGEX =
   /^(hi|hello|hey|hii+|namaste|kem cho|good morning|good evening|good afternoon|how are you|thanks|thank you|bye|who made you|who created you|who built you|tell me about yourself)\b/i;
@@ -56,33 +59,60 @@ const PURE_CODE_OR_MATH_REGEX =
 const CREATIVE_OR_TIMELESS_REGEX =
   /\b(write a poem|write a story|essay on|translate|summarize this|explain photosynthesis|explain gravity|what is osmosis|meaning of life|birthday wish|caption for)\b/i;
 
-export function shouldUseWebSearch(
-  query = "",
-  { explicitWebSearch = false, hasImages = false }: { explicitWebSearch?: boolean; hasImages?: boolean } = {}
-): { useSearch: boolean; reason: string; toolChoice?: "required" | "auto" } {
+export function rewriteFollowUpSearchQuery(query = "", messages: { role?: string; content?: string }[] = []): string {
   const q = String(query || "").trim();
+  if (!q || !Array.isArray(messages) || messages.length < 2) return q;
+  if (q.length > 105 || !FOLLOWUP_ANAPHORA_REGEX.test(q)) return q;
+  const priorUsers = messages
+    .slice(0, -1)
+    .filter((m) => m?.role === "user")
+    .map((m) => String(m?.content || "").trim())
+    .filter((t) => t && !/\[Attached|\[PDF Document|\[Prior Attachment/i.test(t));
+  const anchor = priorUsers[priorUsers.length - 1];
+  if (!anchor) return q;
+  const cleanAnchor = anchor.replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  return cleanAnchor ? `${cleanAnchor} — ${q}`.slice(0, 170) : q;
+}
+
+export function resolveSearchContext(
+  query = "",
+  messages: { role?: string; content?: string }[] = [],
+  { explicitWebSearch = false, hasImages = false }: { explicitWebSearch?: boolean; hasImages?: boolean } = {}
+): { useSearch: boolean; reason: string; toolChoice?: "required" | "auto"; searchQuery: string } {
+  const q = String(query || "").trim();
+  const contextualQuery = rewriteFollowUpSearchQuery(q, messages);
   if (explicitWebSearch) {
-    return { useSearch: true, reason: "manual", toolChoice: "required" };
+    return { useSearch: true, reason: "manual", toolChoice: "required", searchQuery: contextualQuery || q };
   }
   if (!q || hasImages) {
-    return { useSearch: false, reason: hasImages ? "handled_by_vision" : "empty" };
+    return { useSearch: false, reason: hasImages ? "handled_by_media" : "empty", searchQuery: q };
   }
   if (NO_SEARCH_REGEX.test(q)) {
-    return { useSearch: false, reason: "casual_or_identity" };
+    return { useSearch: false, reason: "casual_or_identity", searchQuery: q };
   }
   if (/\bwhat(?:'s| is)\s+(?:the\s+)?(?:today'?s\s+date|date\s+today|current\s+time|day\s+today|time\s+right\s+now)\b/i.test(q)) {
-    return { useSearch: false, reason: "injected_datetime" };
+    return { useSearch: false, reason: "injected_datetime", searchQuery: q };
   }
   if (EXPLICIT_FRESH_REGEX.test(q) || ENTITY_OFFICE_REGEX.test(q)) {
-    return { useSearch: true, reason: "fresh_info", toolChoice: "required" };
+    return { useSearch: true, reason: "fresh_info", toolChoice: "required", searchQuery: contextualQuery || q };
+  }
+  if (contextualQuery !== q && EXPLICIT_FRESH_REGEX.test(contextualQuery)) {
+    return { useSearch: true, reason: "contextual_followup", toolChoice: "required", searchQuery: contextualQuery };
   }
   if (PURE_CODE_OR_MATH_REGEX.test(q) || CREATIVE_OR_TIMELESS_REGEX.test(q)) {
-    return { useSearch: false, reason: "timeless_code_math_creative" };
+    return { useSearch: false, reason: "timeless_code_math_creative", searchQuery: q };
   }
   if (/^[\d\s+\-*/^().=%]+$/i.test(q)) {
-    return { useSearch: false, reason: "pure_math" };
+    return { useSearch: false, reason: "pure_math", searchQuery: q };
   }
-  return { useSearch: false, reason: "general_knowledge" };
+  return { useSearch: false, reason: "general_knowledge", searchQuery: q };
+}
+
+export function shouldUseWebSearch(
+  query = "",
+  opts: { explicitWebSearch?: boolean; hasImages?: boolean } = {}
+): { useSearch: boolean; reason: string; toolChoice?: "required" | "auto"; searchQuery: string } {
+  return resolveSearchContext(query, [], opts);
 }
 
 export function isHardQuestion(query = "", historyLen = 0): boolean {
@@ -257,6 +287,28 @@ export function filterAvailableModels(models: string[]): string[] {
   return ready.length > 0 ? ready : models;
 }
 
+export function rankAndDeduplicateSources(sources: WebSource[] = []): WebSource[] {
+  const seen = new Set<string>();
+  const scored: { title: string; url: string; domain: string; _score: number }[] = [];
+  const scoreDomain = (domain = "") => {
+    const d = domain.toLowerCase();
+    if (!d) return 0;
+    if (/\.(gov|edu)(\.[a-z]{2})?$/i.test(d)) return 5;
+    if (/(reuters\.com|apnews\.com|bbc\.com|github\.com|nodejs\.org|react\.dev|nextjs\.org|python\.org|developer\.mozilla\.org|rfc-editor\.org|arxiv\.org|nature\.com|science\.org|who\.int)/.test(d)) return 4;
+    if (/(wikipedia\.org|coinbase\.com|frankfurter\.dev|open-meteo\.com|duckduckgo\.com)/.test(d)) return 3;
+    if (/(pinterest|quora\.com)/.test(d)) return 1;
+    return 2;
+  };
+  for (const s of sources) {
+    if (!s?.url || seen.has(s.url) || !/^https?:\/\//i.test(s.url)) continue;
+    seen.add(s.url);
+    const domain = s.domain || extractDomain(s.url);
+    scored.push({ title: String(s.title || domain).slice(0, 90), url: s.url, domain, _score: scoreDomain(domain) });
+  }
+  scored.sort((a, b) => b._score - a._score);
+  return scored.slice(0, 8).map(({ title, url, domain }) => ({ title, url, domain }));
+}
+
 async function tryExternalSearchFallback(query: string, timeoutMs = 5500): Promise<{ ok: boolean; answer: string; sources: WebSource[] } | null> {
   const tavilyKey = process.env.TAVILY_API_KEY?.trim();
   if (tavilyKey) {
@@ -347,13 +399,161 @@ async function tryExternalSearchFallback(query: string, timeoutMs = 5500): Promi
     } catch {}
   }
 
+  const fxMatch = query.match(/\b(usd|eur|inr|gbp|jpy|aud|cad|chf|cny|aed|sgd)\s+(?:to|in|vs)\s+(usd|eur|inr|gbp|jpy|aud|cad|chf|cny|aed|sgd)\b/i);
+  if (fxMatch) {
+    const from = fxMatch[1].toUpperCase();
+    const to = fxMatch[2].toUpperCase();
+    if (from !== to) {
+      try {
+        const fxResp = await fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`, {
+          signal: AbortSignal.timeout(Math.max(timeoutMs, 5200)),
+        });
+        if (fxResp.ok) {
+          const fx = await fxResp.json();
+          const rate = fx?.rates?.[to];
+          if (rate) {
+            return {
+              ok: true,
+              answer: `Exchange rate (${fx.date || "latest ECB"}): 1 ${from} = ${rate} ${to}`,
+              sources: [
+                {
+                  title: `ECB ${from}/${to} Reference Rate — Frankfurter`,
+                  url: `https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`,
+                  domain: "frankfurter.dev",
+                },
+              ],
+            };
+          }
+        }
+      } catch {}
+      try {
+        const erResp = await fetch(`https://open.er-api.com/v6/latest/${from}`, {
+          signal: AbortSignal.timeout(Math.max(timeoutMs, 5200)),
+        });
+        if (erResp.ok) {
+          const er = await erResp.json();
+          const rate = er?.rates?.[to];
+          if (rate) {
+            return {
+              ok: true,
+              answer: `Exchange rate (ExchangeRate-API ${er.time_last_update_utc || "latest"}): 1 ${from} = ${rate} ${to}`,
+              sources: [
+                {
+                  title: `${from}/${to} Exchange Rate — ExchangeRate-API`,
+                  url: `https://open.er-api.com/v6/latest/${from}`,
+                  domain: "open.er-api.com",
+                },
+              ],
+            };
+          }
+        }
+      } catch {}
+    }
+  }
+
+  if (/\b(latest|current|newest|lts)\s+(?:version|release)\b/i.test(query)) {
+    if (/\bnode\.?js\b/i.test(query)) {
+      try {
+        const nResp = await fetch("https://nodejs.org/dist/index.json", {
+          headers: { "User-Agent": "RockGPT/5.0" },
+          signal: AbortSignal.timeout(Math.max(timeoutMs, 5200)),
+        });
+        if (nResp.ok) {
+          const dist = await nResp.json();
+          if (Array.isArray(dist) && dist.length > 0) {
+            const latest = dist[0];
+            const lts = dist.find((r: any) => Boolean(r.lts));
+            return {
+              ok: true,
+              answer: `Official Node.js releases: Latest LTS is ${lts?.version || "n/a"}${lts?.lts ? ` (${lts.lts})` : ""} (released ${lts?.date || ""}); Latest Current is ${latest.version} (released ${latest.date}).`,
+              sources: [
+                {
+                  title: "Official Node.js Releases Index — nodejs.org",
+                  url: "https://nodejs.org/en/about/previous-releases",
+                  domain: "nodejs.org",
+                },
+              ],
+            };
+          }
+        }
+      } catch {}
+    }
+    const repoMap: [RegExp, string, string][] = [
+      [/\bnode\.?js\b/i, "nodejs/node", "Node.js"],
+      [/\bnext\.?js\b/i, "vercel/next.js", "Next.js"],
+      [/\breact\b/i, "facebook/react", "React"],
+      [/\btypescript\b/i, "microsoft/TypeScript", "TypeScript"],
+      [/\bvite\b/i, "vitejs/vite", "Vite"],
+      [/\btailwind/i, "tailwindlabs/tailwindcss", "Tailwind CSS"],
+    ];
+    for (const [re, repo, label] of repoMap) {
+      if (re.test(query)) {
+        try {
+          const gResp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+            headers: { "User-Agent": "RockGPT/5.0" },
+            signal: AbortSignal.timeout(Math.max(timeoutMs, 5200)),
+          });
+          if (gResp.ok) {
+            const rel = await gResp.json();
+            if (rel?.tag_name) {
+              return {
+                ok: true,
+                answer: `Latest official ${label} GitHub release: ${rel.tag_name} (published ${String(rel.published_at || "").slice(0, 10)})`,
+                sources: [
+                  {
+                    title: `${label} ${rel.tag_name} Release — GitHub`,
+                    url: rel.html_url || `https://github.com/${repo}/releases`,
+                    domain: "github.com",
+                  },
+                ],
+              };
+            }
+          }
+        } catch {}
+        break;
+      }
+    }
+  }
+
   if (/\b(weather|forecast|temperature|rain today)\b/i.test(query)) {
     const cityMatch = query.match(/\b(?:in|at|for|of)\s+([A-Za-z][A-Za-z\s.-]{1,40}?)(?:\s+today|\s+now|\s+this\s+week|[?.!]|$)/i);
     const city = (cityMatch?.[1] || "Mumbai").trim().replace(/\s+/g, " ");
     try {
+      const geoResp = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en`, {
+        signal: AbortSignal.timeout(3200),
+      });
+      if (geoResp.ok) {
+        const geo = await geoResp.json();
+        const loc = geo?.results?.[0];
+        if (loc) {
+          const metResp = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&timezone=auto`,
+            { signal: AbortSignal.timeout(3200) }
+          );
+          if (metResp.ok) {
+            const met = await metResp.json();
+            const c = met?.current;
+            if (c) {
+              return {
+                ok: true,
+                answer: `Current weather in ${loc.name}${loc.country ? `, ${loc.country}` : ""}: ${c.temperature_2m}°C, feels like ${c.apparent_temperature}°C, humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h (as of ${c.time}).`,
+                sources: [
+                  {
+                    title: `${loc.name} Weather Forecast — Open-Meteo`,
+                    url: `https://open-meteo.com/`,
+                    domain: "open-meteo.com",
+                  },
+                ],
+              };
+            }
+          }
+        }
+      }
+    } catch {}
+    try {
       const wtResp = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`, {
         headers: { "User-Agent": "RockGPT/5.0 (https://rockgpt-ten.vercel.app)" },
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(4000),
       });
       if (wtResp.ok) {
         const w = await wtResp.json();
@@ -376,28 +576,64 @@ async function tryExternalSearchFallback(query: string, timeoutMs = 5500): Promi
     const candidates = [cleanTopic];
     const shortWords = cleanTopic.split(/\s+/).slice(0, 3).join(" ");
     if (shortWords && shortWords !== cleanTopic) candidates.push(shortWords);
-    const shortTwo = cleanTopic.split(/\s+/).slice(0, 2).join(" ");
-    if (shortTwo && !candidates.includes(shortTwo)) candidates.push(shortTwo);
+
+    try {
+      const ddgResp = await fetch(
+        `https://api.duckduckgo.com/?q=${encodeURIComponent(cleanTopic)}&format=json&no_html=1&skip_disambig=1`,
+        { headers: { "User-Agent": "RockGPT/5.0" }, signal: AbortSignal.timeout(3500) }
+      );
+      if (ddgResp.ok) {
+        const ddg = await ddgResp.json();
+        if (ddg?.AbstractText && ddg?.AbstractURL) {
+          const domain = extractDomain(ddg.AbstractURL);
+          return {
+            ok: true,
+            answer: `${ddg.Heading ? `${ddg.Heading}: ` : ""}${ddg.AbstractText}`,
+            sources: [{ title: `${ddg.Heading || ddg.AbstractSource || domain}`, url: ddg.AbstractURL, domain }],
+          };
+        }
+      }
+    } catch {}
 
     for (const topic of candidates) {
       try {
         const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&utf8=&format=json&srlimit=3`;
         const wResp = await fetch(wikiUrl, {
           headers: { "User-Agent": "RockGPT/5.0 (https://rockgpt-ten.vercel.app)" },
-          signal: AbortSignal.timeout(4000),
+          signal: AbortSignal.timeout(3800),
         });
         if (wResp.ok) {
           const wData = await wResp.json();
           const hits = wData?.query?.search || [];
           if (hits.length > 0) {
+            const topTitle = String(hits[0].title || "");
+            let introExtract = "";
+            if (topTitle) {
+              try {
+                const exResp = await fetch(
+                  `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&titles=${encodeURIComponent(topTitle)}&format=json`,
+                  { headers: { "User-Agent": "RockGPT/5.0" }, signal: AbortSignal.timeout(2500) }
+                );
+                if (exResp.ok) {
+                  const exJson = await exResp.json();
+                  const pagesObj = exJson?.query?.pages || {};
+                  const firstPage = Object.values(pagesObj)[0] as any;
+                  introExtract = String(firstPage?.extract || "").slice(0, 750);
+                }
+              } catch {}
+            }
             const sources: WebSource[] = hits.slice(0, 3).map((h: any) => ({
               title: `${h.title} — Wikipedia`,
               url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(h.title || "").replace(/\s+/g, "_"))}`,
               domain: "en.wikipedia.org",
             }));
-            const answer = hits
-              .slice(0, 3)
-              .map((h: any) => `- ${h.title}: ${String(h.snippet || "").replace(/<[^>]+>/g, "")}`)
+            const answer = [
+              introExtract ? `${topTitle}: ${introExtract}` : "",
+              ...hits
+                .slice(0, 3)
+                .map((h: any) => `- ${h.title}: ${String(h.snippet || "").replace(/<[^>]+>/g, "")}`),
+            ]
+              .filter(Boolean)
               .join("\n");
             return { ok: true, answer, sources };
           }
@@ -458,7 +694,7 @@ export async function runSingleWebSearch(
           const data = await resp.json();
           const msg = data.choices?.[0]?.message || {};
           const answer = cleanCitationMarkers(msg.content || "").trim();
-          const sources = extractSourcesFromExecutedTools(msg.executed_tools || []);
+          const sources = rankAndDeduplicateSources(extractSourcesFromExecutedTools(msg.executed_tools || []));
           if (answer || sources.length) {
             setSearchCache(cleanQ, { answer, sources }, "single");
             return { ok: true, answer, sources };

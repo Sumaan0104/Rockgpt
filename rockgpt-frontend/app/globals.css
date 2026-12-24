@@ -1296,6 +1296,13 @@ html:not(.reveal) #dock * {
   }
 }
 
+.uacts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .ued {
   display: none;
   align-self: flex-end;
@@ -1321,16 +1328,21 @@ html:not(.reveal) #dock * {
   stroke-linejoin: round;
 }
 
-.msg.user.canedit .ued {
+.msg.user.canedit .ued,
+.msg.user .ucp {
   display: grid;
 }
 
-.msg.user:hover .ued, .ued:focus-visible {
+.msg.user:hover .ued,
+.msg.user:hover .ucp,
+.ued:focus-visible,
+.ucp:focus-visible {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .msg.user.canedit .ued {
+  .msg.user.canedit .ued,
+  .msg.user .ucp {
     opacity: 0.8;
   }
 }
@@ -1907,15 +1919,52 @@ html:not(.reveal) footer {
 
 .pv .fc {
   height: 62px;
-  max-width: 170px;
+  max-width: 215px;
 }
 
-.pv i {
+.fc-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.fc-meta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.fc-meta small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--hi);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.pv i,
+.pv .pv-rm {
   position: absolute;
   top: -6px;
   right: -6px;
   width: 20px;
   height: 20px;
+  border: 0;
+  padding: 0;
   border-radius: 50%;
   background: var(--inv);
   color: var(--invt);
@@ -1923,6 +1972,8 @@ html:not(.reveal) footer {
   text-align: center;
   cursor: pointer;
   font-style: normal;
+  display: grid;
+  place-items: center;
 }
 
 textarea {

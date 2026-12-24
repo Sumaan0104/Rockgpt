@@ -1,10 +1,13 @@
 // Smart Query Classifier, Model Router, History Trimmer & Citation Helpers
 
 const EXPLICIT_FRESH_REGEX =
-  /\b(latest|today|tonight|right now|currently|current|this week|this month|this year|2026|2027|breaking|news|headline|headlines|live score|scorecard|match result|points table|standings|weather|forecast|temperature|rain today|aqi|price of|current price|stock price|share price|market cap|exchange rate|usd to inr|eur to usd|btc|bitcoin|ethereum|crypto price|gold rate|silver rate|petrol price|diesel price|who is the current|who won|winner of|election|release date|latest version|current version|newest version|changelog|lts version|near me|open now|schedule|ipo)\b/i;
+  /\b(latest|today|yesterday|tonight|right now|currently|current|recent|recently|this week|this month|this year|last week|last month|2026|2027|breaking|news|headline|headlines|live score|scorecard|match result|points table|standings|weather|forecast|temperature|rain today|aqi|price of|current price|cost of|how much does|worth|stock price|share price|market cap|exchange rate|usd to inr|eur to usd|gbp to inr|btc|bitcoin|ethereum|crypto price|gold rate|silver rate|petrol price|diesel price|who is the current|who won|winner of|election|acquired|acquisition|merger|release date|released|latest version|current version|newest version|new version|changelog|release notes|lts version|near me|open now|schedule|ipo|fact check|fact-check|verify)\b/i;
 
 const ENTITY_OFFICE_REGEX =
-  /\b(who is the (?:pm|prime minister|president|ceo|cfo|chief minister|cm|governor|coach|captain|chancellor|mayor|chairman|head) of)\b/i;
+  /\b(who is the (?:pm|prime minister|president|ceo|cfo|cto|chief minister|cm|governor|coach|captain|chancellor|mayor|chairman|head) of)\b/i;
+
+const FOLLOWUP_ANAPHORA_REGEX =
+  /^(what about|how about|and what|and how|and who|its|their|his|her|it|is it|are they|did they|compare with|vs\.?|same for|latest on|what'?s the latest)\b|\b(it|its|they|their|that|this|he|his|she|her|the same)\b/i;
 
 const NO_SEARCH_REGEX =
   /^(hi|hello|hey|hii+|namaste|kem cho|good morning|good evening|good afternoon|how are you|thanks|thank you|bye|who made you|who created you|who built you|tell me about yourself)\b/i;
@@ -15,41 +18,80 @@ const PURE_CODE_OR_MATH_REGEX =
 const CREATIVE_OR_TIMELESS_REGEX =
   /\b(write a poem|write a story|essay on|translate|summarize this|explain photosynthesis|explain gravity|what is osmosis|meaning of life|birthday wish|caption for)\b/i;
 
+function extractMsgPlainText(m) {
+  if (!m) return "";
+  if (typeof m.content === "string") return m.content.trim();
+  if (Array.isArray(m.content)) {
+    return m.content
+      .filter((p) => p?.type === "text" && p?.text)
+      .map((p) => p.text)
+      .join(" ")
+      .trim();
+  }
+  return "";
+}
+
+/**
+ * Rewrites short anaphoric follow-up questions ("What is its latest version?", "How much does it cost now?")
+ * using the subject from prior turns so live search retrieves the actual entity.
+ */
+export function rewriteFollowUpSearchQuery(query = "", messages = []) {
+  const q = String(query || "").trim();
+  if (!q || !Array.isArray(messages) || messages.length < 2) return q;
+  if (q.length > 105 || !FOLLOWUP_ANAPHORA_REGEX.test(q)) return q;
+
+  const priorUsers = messages
+    .slice(0, -1)
+    .filter((m) => m?.role === "user")
+    .map(extractMsgPlainText)
+    .filter((t) => t && !/\[Attached|\[PDF Document|\[Prior Attachment/i.test(t));
+
+  const anchor = priorUsers[priorUsers.length - 1];
+  if (!anchor) return q;
+  const cleanAnchor = anchor.replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!cleanAnchor) return q;
+  return `${cleanAnchor} — ${q}`.slice(0, 170);
+}
+
+/**
+ * Context-aware classifier & search query resolver.
+ */
+export function resolveSearchContext(query = "", messages = [], { explicitWebSearch = false, hasImages = false } = {}) {
+  const q = String(query || "").trim();
+  const contextualQuery = rewriteFollowUpSearchQuery(q, messages);
+  if (explicitWebSearch) {
+    return { useSearch: true, reason: "manual", toolChoice: "required", searchQuery: contextualQuery || q };
+  }
+  if (!q || hasImages) {
+    return { useSearch: false, reason: hasImages ? "handled_by_media" : "empty", searchQuery: q };
+  }
+  if (NO_SEARCH_REGEX.test(q)) {
+    return { useSearch: false, reason: "casual_or_identity", searchQuery: q };
+  }
+  if (/\bwhat(?:'s| is)\s+(?:the\s+)?(?:today'?s\s+date|date\s+today|current\s+time|day\s+today|time\s+right\s+now)\b/i.test(q)) {
+    return { useSearch: false, reason: "injected_datetime", searchQuery: q };
+  }
+  if (EXPLICIT_FRESH_REGEX.test(q) || ENTITY_OFFICE_REGEX.test(q)) {
+    return { useSearch: true, reason: "fresh_info", toolChoice: "required", searchQuery: contextualQuery || q };
+  }
+  // If follow-up continues a prior fresh-search topic with anaphora
+  if (contextualQuery !== q && EXPLICIT_FRESH_REGEX.test(contextualQuery)) {
+    return { useSearch: true, reason: "contextual_followup", toolChoice: "required", searchQuery: contextualQuery };
+  }
+  if (PURE_CODE_OR_MATH_REGEX.test(q) || CREATIVE_OR_TIMELESS_REGEX.test(q)) {
+    return { useSearch: false, reason: "timeless_code_math_creative", searchQuery: q };
+  }
+  if (/^[\d\s+\-*/^().=%]+$/i.test(q)) {
+    return { useSearch: false, reason: "pure_math", searchQuery: q };
+  }
+  return { useSearch: false, reason: "general_knowledge", searchQuery: q };
+}
+
 /**
  * Determines whether a prompt needs live web search.
  */
 export function shouldUseWebSearch(query = "", { explicitWebSearch = false, hasImages = false } = {}) {
-  const q = String(query || "").trim();
-  if (explicitWebSearch) {
-    return { useSearch: true, reason: "manual", toolChoice: "required" };
-  }
-  if (!q || hasImages) {
-    return { useSearch: false, reason: hasImages ? "handled_by_vision" : "empty" };
-  }
-
-  if (NO_SEARCH_REGEX.test(q)) {
-    return { useSearch: false, reason: "casual_or_identity" };
-  }
-
-  if (/\bwhat(?:'s| is)\s+(?:the\s+)?(?:today'?s\s+date|date\s+today|current\s+time|day\s+today|time\s+right\s+now)\b/i.test(q)) {
-    return { useSearch: false, reason: "injected_datetime" };
-  }
-
-  // Fresh info triggers override general coding/timeless rules if user explicitly asks for latest versions / live news
-  if (EXPLICIT_FRESH_REGEX.test(q) || ENTITY_OFFICE_REGEX.test(q)) {
-    return { useSearch: true, reason: "fresh_info", toolChoice: "required" };
-  }
-
-  if (PURE_CODE_OR_MATH_REGEX.test(q) || CREATIVE_OR_TIMELESS_REGEX.test(q)) {
-    return { useSearch: false, reason: "timeless_code_math_creative" };
-  }
-
-  // Simple arithmetic expressions like "24 * 19 + 7"
-  if (/^[\d\s+\-*/^().=%]+$/i.test(q)) {
-    return { useSearch: false, reason: "pure_math" };
-  }
-
-  return { useSearch: false, reason: "general_knowledge" };
+  return resolveSearchContext(query, [], { explicitWebSearch, hasImages });
 }
 
 /**

@@ -31,6 +31,8 @@ const messageSchema = new mongoose.Schema(
         name: { type: String, default: "" },
         type: { type: String, default: "" },
         url: { type: String, default: "" },
+        text: { type: String, default: "" },
+        size: { type: Number, default: 0 },
       },
     ],
     attachment: {

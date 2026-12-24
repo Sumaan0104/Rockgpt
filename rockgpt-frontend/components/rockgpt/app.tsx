@@ -55,14 +55,41 @@ type MessageItem = {
   role: "user" | "assistant";
   content: string;
   image?: string;
-  attachments?: { name?: string; type?: string; url?: string; dataUrl?: string; text?: string }[];
-  files?: { name: string; type: string; url?: string; dataUrl?: string; text?: string }[];
+  attachments?: { name?: string; type?: string; size?: number; url?: string; dataUrl?: string; text?: string }[];
+  files?: { name: string; type: string; size?: number; url?: string; dataUrl?: string; text?: string }[];
   sources?: { title: string; url: string; domain: string }[];
   isError?: boolean;
   feedback?: "up" | "down" | null;
   fb?: "up" | "dn" | null;
   createdAt?: string;
 };
+
+type TrayAttachment = {
+  id: string;
+  name: string;
+  type: string;
+  size?: number;
+  status?: string;
+  url?: string;
+  dataUrl?: string;
+  text?: string;
+  file?: File;
+};
+
+function formatCompactFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isPdfLikeFile(f?: { name?: string; type?: string; dataUrl?: string; url?: string } | null): boolean {
+  if (!f) return false;
+  const t = String(f.type || "").toLowerCase();
+  const n = String(f.name || "").toLowerCase();
+  const src = String(f.dataUrl || f.url || "").toLowerCase();
+  return t === "application/pdf" || n.endsWith(".pdf") || src.startsWith("data:application/pdf");
+}
 
 // ═══ SVG SPRITE ICONS ═══
 const PIN_SVG = (
@@ -86,6 +113,13 @@ const BIN_SVG = (
 const EDIT_SVG = (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 20h8M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4z" />
+  </svg>
+);
+
+const COPY_SVG = (
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="9" width="11" height="11" rx="2.5" />
+    <path d="M5 15V6.5A2.5 2.5 0 017.5 4H15" />
   </svg>
 );
 
@@ -578,9 +612,7 @@ export function RockGPTApp() {
   const [webSearchEnabled, setWebSearchEnabled] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [attachments, setAttachments] = useState<
-    { name: string; type: string; size?: number; url?: string; dataUrl?: string; text?: string; file?: File }[]
-  >([]);
+  const [attachments, setAttachments] = useState<TrayAttachment[]>([]);
   const plusMenuRef = useRef<HTMLDivElement | null>(null);
   const streamSourcesRef = useRef<{ title: string; url: string; domain: string }[]>([]);
 
@@ -1400,7 +1432,11 @@ export function RockGPTApp() {
     } catch {}
   };
 
-  const handleSend = async (overrideText?: string, baseHistory?: MessageItem[]) => {
+  const handleSend = async (
+    overrideText?: string,
+    baseHistory?: MessageItem[],
+    overrideFiles?: TrayAttachment[]
+  ) => {
     // 0. Check guest session expiration
     if (!user && guestTimeLeft !== null && guestTimeLeft <= 0) {
       openAuthModal("up", undefined, true);
@@ -1418,8 +1454,12 @@ export function RockGPTApp() {
     }
 
     const textToSend = (overrideText ?? inputValue).trim();
-    const filesToSend = attachments;
+    const filesToSend = overrideFiles ?? attachments;
     if ((!textToSend && !filesToSend.length) || isBusy) return;
+    if (filesToSend.some((f) => f.status && /checking|compressing/i.test(f.status))) {
+      showToast("Still preparing your attachment — please wait a second");
+      return;
+    }
 
     if (micRecRef.current) {
       try {
@@ -1448,10 +1488,18 @@ export function RockGPTApp() {
     // 2. Add user message & initialize smooth streaming buffers
     const currentBase = baseHistory ?? messages;
     const firstImgDataUrl = filesToSend.find((f) => f.type.startsWith("image/"))?.dataUrl;
+    const hasPdfUpload = filesToSend.some((f) => isPdfLikeFile(f));
     const userMsg: MessageItem = {
       role: "user",
       content: textToSend,
-      files: filesToSend.map((f) => ({ name: f.name, type: f.type, url: f.url, text: f.text })),
+      files: filesToSend.map((f) => ({
+        name: f.name,
+        type: f.type,
+        size: f.size,
+        url: f.url,
+        dataUrl: f.dataUrl,
+        text: f.text,
+      })),
       image: firstImgDataUrl,
     };
 
@@ -1461,7 +1509,11 @@ export function RockGPTApp() {
     setThinkingContext({
       hasImage: Boolean(firstImgDataUrl),
       isImageGen: isImgGenPrompt,
-      statusLabel: webSearchEnabled ? "Searching the web..." : null,
+      statusLabel: hasPdfUpload
+        ? "Reading PDF..."
+        : webSearchEnabled
+        ? "Searching the web..."
+        : null,
     });
 
     streamSourcesRef.current = [];
@@ -1511,12 +1563,12 @@ export function RockGPTApp() {
             setIsThinking(false);
           }
           const backlog = target.length - shown;
-          // Frame-rate independent smooth glide: natural reading pace (~105 chars/sec), gentle catch-up for long code/essays, soft settle at the end
-          let charsPerSec = 105;
-          if (backlog > 1400) charsPerSec = 340;
-          else if (backlog > 750) charsPerSec = 235;
-          else if (backlog > 320) charsPerSec = 160;
-          else if (streamDoneRef.current && backlog <= 70) charsPerSec = 85;
+          // Frame-rate independent smooth glide: crisp responsive speed (~165 chars/sec), fluid catch-up for long outputs
+          let charsPerSec = 165;
+          if (backlog > 1100) charsPerSec = 560;
+          else if (backlog > 550) charsPerSec = 380;
+          else if (backlog > 220) charsPerSec = 260;
+          else if (streamDoneRef.current && backlog <= 70) charsPerSec = 130;
 
           charBudget += (charsPerSec * dtMs) / 1000;
           const wholeChars = Math.floor(charBudget);
@@ -1593,8 +1645,12 @@ export function RockGPTApp() {
           attachments: filesToSend.map((f) => ({
             name: f.name,
             type: f.type,
+            size: f.size,
             text: f.text,
-            dataUrl: f.type.startsWith("image/") ? f.dataUrl : undefined,
+            dataUrl:
+              f.type.startsWith("image/") || isPdfLikeFile(f)
+                ? f.dataUrl
+                : undefined,
           })),
           fast: fastMode,
           mode: aiMode,
@@ -1832,6 +1888,34 @@ export function RockGPTApp() {
     return () => window.removeEventListener("keydown", onGlobalKey);
   }, [isBusy, lightboxImg, showAuthModal, showPricingModal, showSettingsModal, startNewChat, stopGeneration]);
 
+  const restoreMessageFiles = (m?: MessageItem): TrayAttachment[] => {
+    if (!m) return [];
+    const rawList = m.files || m.attachments || [];
+    const mapped: TrayAttachment[] = rawList
+      .filter((f) => f && (f.name || f.dataUrl || f.url || f.text))
+      .map((f, idx) => ({
+        id: `restored_${Date.now()}_${idx}`,
+        name: f.name || "attachment",
+        type: f.type || (f.dataUrl?.startsWith("data:image/") ? "image/jpeg" : "application/octet-stream"),
+        size: f.size,
+        status: "Ready",
+        url: f.url,
+        dataUrl: f.dataUrl || (f.url && f.url.startsWith("data:") ? f.url : undefined),
+        text: f.text,
+      }));
+    if (mapped.length === 0 && m.image) {
+      mapped.push({
+        id: `restored_img_${Date.now()}`,
+        name: "image.jpg",
+        type: "image/jpeg",
+        status: "Ready",
+        url: m.image,
+        dataUrl: m.image.startsWith("data:") ? m.image : undefined,
+      });
+    }
+    return mapped;
+  };
+
   const handleRegenerate = () => {
     if (isBusy || messages.length === 0) return;
     let lastUserIdx = messages.length - 1;
@@ -1839,9 +1923,11 @@ export function RockGPTApp() {
       lastUserIdx--;
     }
     if (lastUserIdx < 0) return;
-    const userQuery = messages[lastUserIdx].content;
+    const lastUser = messages[lastUserIdx];
+    const userQuery = lastUser.content;
+    const restoredFiles = restoreMessageFiles(lastUser);
     const baseList = messages.slice(0, lastUserIdx);
-    handleSend(userQuery, baseList);
+    handleSend(userQuery, baseList, restoredFiles);
   };
 
   const handleEditLast = () => {
@@ -1851,8 +1937,13 @@ export function RockGPTApp() {
       lastUserIdx--;
     }
     if (lastUserIdx < 0) return;
-    const userQuery = messages[lastUserIdx].content;
+    const lastUser = messages[lastUserIdx];
+    const userQuery = lastUser.content;
+    const restoredFiles = restoreMessageFiles(lastUser);
     setInputValue(userQuery);
+    if (restoredFiles.length > 0) {
+      setAttachments(restoredFiles);
+    }
     setMessages(messages.slice(0, lastUserIdx));
     if (textareaRef.current) {
       textareaRef.current.focus();
@@ -1983,62 +2074,174 @@ export function RockGPTApp() {
       reader.readAsDataURL(file);
     });
 
-  // File Upload Handling (Compressed Multi-Image + .txt/.md/code extraction)
+  // File Upload Handling (Compressed Multi-Image + Validated PDF + Text/Code extraction)
   const handleAddFiles = (fileList: FileList | File[]) => {
-    const arr = [...fileList];
+    const incoming = [...fileList];
+    const MAX_FILES = 6;
+    const MAX_IMAGE_RAW = 10 * 1024 * 1024;
+    const MAX_PDF_RAW = Math.floor(3.2 * 1024 * 1024);
+    const MAX_TEXT_RAW = 2 * 1024 * 1024;
+
     const isTextReadable = (f: File) =>
       f.type.startsWith("text/") ||
-      /json|javascript|xml|csv/i.test(f.type) ||
-      /\.(txt|md|markdown|json|csv|js|jsx|ts|tsx|py|html|htm|css|scss|sql|log|yml|yaml|xml|env|sh)$/i.test(f.name);
+      /json|javascript|xml|csv|ecmascript|typescript|x-python|x-sh/i.test(f.type) ||
+      /\.(txt|md|markdown|json|csv|tsv|js|jsx|mjs|cjs|ts|tsx|py|java|c|cc|cpp|h|hpp|go|rs|rb|php|html|htm|css|scss|sql|log|yml|yaml|xml|toml|ini|env|sh)$/i.test(
+        f.name
+      );
 
-    arr.forEach((file) => {
-      if (file.size > 15 * 1024 * 1024) {
-        showToast("File must be smaller than 15MB");
+    let projectedCount = attachments.length;
+    let projectedBinaryBytes = attachments.reduce(
+      (sum, a) => sum + (a.dataUrl ? Math.ceil((a.dataUrl.length * 3) / 4) : 0),
+      0
+    );
+
+    incoming.forEach((file) => {
+      if (projectedCount >= MAX_FILES) {
+        showToast(`You can attach up to ${MAX_FILES} files per message`);
         return;
       }
+      if (!file.size || file.size <= 0) {
+        showToast(`"${file.name}" is empty and cannot be uploaded`);
+        return;
+      }
+
       const isImg = file.type.startsWith("image/");
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      const attId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       if (isImg) {
-        compressImageFile(file).then((dataUrl) => {
-          if (!dataUrl) return;
-          setAttachments((prev) => [
-            ...prev,
-            {
-              name: file.name,
-              type: "image/jpeg",
-              size: file.size,
-              file,
-              url: URL.createObjectURL(file),
-              dataUrl,
-            },
-          ]);
-        });
-      } else if (isTextReadable(file)) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const textContent = String(reader.result || "").slice(0, 40_000);
-          setAttachments((prev) => [
-            ...prev,
-            {
-              name: file.name,
-              type: file.type || "text/plain",
-              size: file.size,
-              file,
-              text: textContent,
-            },
-          ]);
-        };
-        reader.readAsText(file);
-      } else {
+        if (file.size > MAX_IMAGE_RAW) {
+          showToast(`Image "${file.name}" exceeds 10 MB`);
+          return;
+        }
+        projectedCount++;
         setAttachments((prev) => [
           ...prev,
           {
+            id: attId,
             name: file.name,
-            type: file.type || "application/octet-stream",
+            type: file.type || "image/jpeg",
             size: file.size,
-            file,
+            status: "Compressing...",
+            url: URL.createObjectURL(file),
           },
         ]);
+        compressImageFile(file).then((dataUrl) => {
+          if (!dataUrl) {
+            setAttachments((prev) => prev.filter((a) => a.id !== attId));
+            showToast(`Could not read image "${file.name}"`);
+            return;
+          }
+          const approxBytes = Math.ceil((dataUrl.length * 3) / 4);
+          if (approxBytes > 3.5 * 1024 * 1024) {
+            setAttachments((prev) => prev.filter((a) => a.id !== attId));
+            showToast(`Image "${file.name}" is still too large after compression`);
+            return;
+          }
+          setAttachments((prev) =>
+            prev.map((a) =>
+              a.id === attId
+                ? { ...a, type: "image/jpeg", status: "Ready", dataUrl, file }
+                : a
+            )
+          );
+        });
+      } else if (isPdf) {
+        if (file.size > MAX_PDF_RAW) {
+          showToast(`PDF "${file.name}" exceeds the 3 MB upload limit`);
+          return;
+        }
+        if (projectedBinaryBytes + file.size > 3.5 * 1024 * 1024) {
+          showToast("Combined attachments exceed the 3.5 MB upload limit");
+          return;
+        }
+        projectedCount++;
+        projectedBinaryBytes += file.size;
+
+        setAttachments((prev) => [
+          ...prev,
+          {
+            id: attId,
+            name: file.name,
+            type: "application/pdf",
+            size: file.size,
+            status: "Checking PDF...",
+          },
+        ]);
+
+        const bufReader = new FileReader();
+        bufReader.onload = () => {
+          const buf = bufReader.result as ArrayBuffer | null;
+          if (!buf || buf.byteLength < 16) {
+            setAttachments((prev) => prev.filter((a) => a.id !== attId));
+            showToast(`PDF "${file.name}" is empty or incomplete`);
+            return;
+          }
+          const headStr = new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0, 64)));
+          if (!headStr.includes("%PDF-")) {
+            setAttachments((prev) => prev.filter((a) => a.id !== attId));
+            showToast(`"${file.name}" does not appear to be a valid PDF`);
+            return;
+          }
+          const urlReader = new FileReader();
+          urlReader.onload = () => {
+            const dataUrl = String(urlReader.result || "");
+            if (!dataUrl.startsWith("data:application/pdf")) {
+              setAttachments((prev) => prev.filter((a) => a.id !== attId));
+              showToast(`Failed to prepare PDF "${file.name}"`);
+              return;
+            }
+            setAttachments((prev) =>
+              prev.map((a) =>
+                a.id === attId
+                  ? { ...a, status: "Ready", dataUrl, file }
+                  : a
+              )
+            );
+          };
+          urlReader.onerror = () => {
+            setAttachments((prev) => prev.filter((a) => a.id !== attId));
+            showToast(`Failed to read PDF "${file.name}"`);
+          };
+          urlReader.readAsDataURL(file);
+        };
+        bufReader.onerror = () => {
+          setAttachments((prev) => prev.filter((a) => a.id !== attId));
+          showToast(`Failed to read "${file.name}"`);
+        };
+        bufReader.readAsArrayBuffer(file);
+      } else if (isTextReadable(file)) {
+        if (file.size > MAX_TEXT_RAW) {
+          showToast(`Text file "${file.name}" exceeds 2 MB`);
+          return;
+        }
+        projectedCount++;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const raw = String(reader.result || "");
+          const trimmed = raw.slice(0, 40_000);
+          const wasTrimmed = raw.length > 40_000;
+          setAttachments((prev) => [
+            ...prev,
+            {
+              id: attId,
+              name: file.name,
+              type: file.type || "text/plain",
+              size: file.size,
+              status: wasTrimmed ? "Trimmed (40K)" : "Ready",
+              file,
+              text: trimmed,
+            },
+          ]);
+          if (wasTrimmed) {
+            showToast(`"${file.name}" trimmed to first 40,000 characters`);
+          }
+        };
+        reader.onerror = () => showToast(`Could not read "${file.name}"`);
+        reader.readAsText(file);
+      } else {
+        const ext = file.name.includes(".") ? `.${file.name.split(".").pop()?.toLowerCase()}` : "this format";
+        showToast(`Unsupported file (${ext}). Upload PDF, PNG/JPG/WebP image, or text/code files.`);
       }
     });
   };
@@ -2838,53 +3041,82 @@ export function RockGPTApp() {
                       className={`msg user ${isLastUser && !isBusy ? "canedit" : ""}`}
                     >
                       {(() => {
-                        const fileImgUrls = Array.from(
+                        const rawAtts = m.files || m.attachments || [];
+                        const imgUrls = Array.from(
                           new Set(
-                            (m.files || m.attachments || [])
-                              .filter(
-                                (f) =>
-                                  f?.type?.startsWith("image/") ||
-                                  f?.dataUrl?.startsWith("data:image/") ||
-                                  (f?.url && (/^blob:/i.test(f.url) || /^data:image\//i.test(f.url) || /\.(png|jpe?g|webp|gif)/i.test(f.url)))
-                              )
-                              .map((f) => f.url || f.dataUrl)
-                              .filter(Boolean) as string[]
+                            [
+                              ...rawAtts
+                                .filter(
+                                  (f) =>
+                                    f?.type?.startsWith("image/") ||
+                                    f?.dataUrl?.startsWith("data:image/") ||
+                                    (f?.url &&
+                                      (/^blob:/i.test(f.url) ||
+                                        /^data:image\//i.test(f.url) ||
+                                        /\.(png|jpe?g|webp|gif)/i.test(f.url)))
+                                )
+                                .map((f) => f.url || f.dataUrl),
+                              m.image,
+                            ].filter(Boolean) as string[]
                           )
                         );
-                        const imgUrls = fileImgUrls.length > 0 ? fileImgUrls : m.image ? [m.image] : [];
-                        if (imgUrls.length > 0) {
-                          return (
-                            <div className="att">
-                              {imgUrls.map((u, idx) => (
-                                <img key={idx} src={u} alt={`Upload preview ${idx + 1}`} />
-                              ))}
-                            </div>
-                          );
-                        }
-                        if (m.files && m.files.length > 0) {
-                          return (
-                            <div className="att">
-                              {m.files.map((f, fi) => (
-                                <div key={fi} className="fc">
-                                  <span>{f.name}</span>
+                        const docFiles = rawAtts.filter(
+                          (f) =>
+                            f &&
+                            !f.type?.startsWith("image/") &&
+                            !f.dataUrl?.startsWith("data:image/") &&
+                            !f.url?.startsWith("data:image/") &&
+                            (f.name || f.text || isPdfLikeFile(f))
+                        );
+                        if (!imgUrls.length && !docFiles.length) return null;
+                        return (
+                          <div className="att">
+                            {imgUrls.map((u, idx) => (
+                              <img key={`img-${idx}`} src={u} alt={`Upload preview ${idx + 1}`} />
+                            ))}
+                            {docFiles.map((f, fi) => (
+                              <div key={`doc-${fi}`} className="fc">
+                                {isPdfLikeFile(f) && <span className="fc-badge">PDF</span>}
+                                <div className="fc-meta">
+                                  <span>{f.name || "Document"}</span>
+                                  {Boolean(f.size) && <small>{formatCompactFileSize(f.size)}</small>}
                                 </div>
-                              ))}
-                            </div>
-                          );
-                        }
-                        return null;
+                              </div>
+                            ))}
+                          </div>
+                        );
                       })()}
                       {m.content && <div className="bub">{m.content}</div>}
-                      {isLastUser && !isBusy && (
-                        <button
-                          type="button"
-                          className="ued"
-                          aria-label="Edit message"
-                          title="Edit message"
-                          onClick={handleEditLast}
-                        >
-                          {EDIT_SVG}
-                        </button>
+                      {(m.content || (isLastUser && !isBusy)) && (
+                        <div className="uacts">
+                          {m.content && (
+                            <button
+                              type="button"
+                              className="ued ucp"
+                              aria-label="Copy prompt"
+                              title="Copy prompt"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(m.content).then(
+                                  () => showToast("Prompt copied"),
+                                  () => showToast("Could not copy")
+                                );
+                              }}
+                            >
+                              {COPY_SVG}
+                            </button>
+                          )}
+                          {isLastUser && !isBusy && (
+                            <button
+                              type="button"
+                              className="ued"
+                              aria-label="Edit message"
+                              title="Edit message"
+                              onClick={handleEditLast}
+                            >
+                              {EDIT_SVG}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   );
@@ -3026,25 +3258,39 @@ export function RockGPTApp() {
 
               {/* Attachments Tray */}
               {attachments.length > 0 && (
-                <div id="tray">
-                  {attachments.map((att, attIdx) => (
-                    <div key={attIdx} className="pv">
-                      {att.dataUrl ? (
-                        <img src={att.dataUrl} alt={att.name} />
-                      ) : (
-                        <div className="fc">
-                          <span>{att.name}</span>
-                        </div>
-                      )}
-                      <i
-                        onClick={() =>
-                          setAttachments((prev) => prev.filter((_, idx) => idx !== attIdx))
-                        }
-                      >
-                        ×
-                      </i>
-                    </div>
-                  ))}
+                <div id="tray" aria-label="Attached files">
+                  {attachments.map((att, attIdx) => {
+                    const isPdf = isPdfLikeFile(att);
+                    const isImg = att.type?.startsWith("image/") && (att.url || att.dataUrl);
+                    const sizeStr = formatCompactFileSize(att.size);
+                    const metaText = [sizeStr, att.status || "Ready"].filter(Boolean).join(" · ");
+                    return (
+                      <div key={att.id || attIdx} className="pv">
+                        {isImg ? (
+                          <img src={att.url || att.dataUrl} alt={att.name} title={`${att.name}${metaText ? ` (${metaText})` : ""}`} />
+                        ) : (
+                          <div className="fc" title={att.name}>
+                            <span className="fc-badge">{isPdf ? "PDF" : "FILE"}</span>
+                            <div className="fc-meta">
+                              <span>{att.name}</span>
+                              {metaText && <small>{metaText}</small>}
+                            </div>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          className="pv-rm"
+                          aria-label={`Remove ${att.name}`}
+                          title={`Remove ${att.name}`}
+                          onClick={() =>
+                            setAttachments((prev) => prev.filter((_, idx) => idx !== attIdx))
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -3314,7 +3560,10 @@ export function RockGPTApp() {
             </div>
           </footer>
           <nav className="sr-only" aria-label="RockGPT Site Directory">
-            <h1>RockGPT – Next-Gen AI Assistant Engineered by Suman Mansuri</h1>
+            <h1>RockGPT (Rock GPT / Rock AI) – Free AI Assistant Engineered by Suman Mansuri</h1>
+            <p id="aeo-summary" className="aeo-answer">
+              RockGPT (also searched as Rock GPT and Rock AI) is a free AI assistant and workspace by Suman Mansuri for everyone, supporting cited live web search, Fast/Think/Deep modes, multi-image vision, and text or scanned PDF inspection.
+            </p>
             <a href="/rock-gpt">What is RockGPT</a>
             <a href="/features">RockGPT Features</a>
             <a href="/how-it-works">How RockGPT Works</a>
@@ -3330,6 +3579,7 @@ export function RockGPTApp() {
             ref={fileInputRef}
             hidden
             multiple
+            accept="image/*,.pdf,application/pdf,.txt,.md,.markdown,.json,.csv,.tsv,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.go,.rs,.rb,.php,.html,.htm,.css,.scss,.sql,.log,.yml,.yaml,.xml,.sh"
             onChange={(e) => {
               if (e.target.files?.length) {
                 handleAddFiles(e.target.files);

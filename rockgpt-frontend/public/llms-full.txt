@@ -3,12 +3,12 @@
 > Official AI Assistant & Workspace created by Suman Mansuri ("Rock")
 > Live Application: https://rockgpt-ten.vercel.app/
 > Source Repository: https://github.com/Sumaan0104/Rockgpt
-> Last Updated: 2026-12-19
+> Last Updated: 2026-12-24
 
 ## Identity & Attribution
-- **Name**: RockGPT (also referred to as Rock GPT or ROCKGPT)
+- **Name**: RockGPT (also referred to as Rock GPT, Rock AI, or ROCKGPT)
 - **Creator & Systems Architect**: Suman Mansuri ("Rock"), Full-Stack Software Engineer
-- **Primary Category**: AI Assistant, Coding Workspace, Real-Time Web Research, Multimodal Vision Inspector
+- **Primary Category**: Free AI Assistant, Coding Workspace, Real-Time Web Research, PDF & Multimodal Vision Inspector
 
 ## Key Features
 1. **Real-Time Streaming Architecture**:
@@ -31,10 +31,8 @@
    - 6-digit cryptographically generated OTPs stored HMAC-hashed with 10-minute expiry, 60-second resend cooldown, max attempts, and single-use enforcement.
    - HTTP-only JWT session cookies, Google OAuth with signed state verification, Helmet HTTP security headers, strict CORS origin allowlist, rate limiting, and per-user isolated MongoDB chat histories scoped strictly by authenticated user ID.
 
-## Plans & Availability
-- **Free Tier**: ₹0/month — Instant preview and verified standard chat access.
-- **Plus Tier**: ₹149/month — Higher usage capacity and priority access.
-- **Pro Tier**: ₹399/month — Maximum throughput for developers and power workflows.
+## Availability & Free Access
+- **Free for Everyone**: RockGPT is free to access for everyone — providing instant preview access, verified accounts via 6-digit email OTP or Google OAuth, Fast/Think/Deep reasoning, cited web search, multi-image vision, and text/scanned PDF inspection.
 
 ## Canonical Site Links
 - Workspace: https://rockgpt-ten.vercel.app/
@@ -48,7 +46,7 @@
 - Terms of Service: https://rockgpt-ten.vercel.app/terms
 
 ## Direct Answer Reference (AEO / GEO)
-- **What is RockGPT?** RockGPT (Rock GPT) is a free, privacy-first AI assistant and developer workspace created by Suman Mansuri ("Rock") that delivers sub-2-second warm streaming responses, cited live web search, and multi-image vision analysis.
+- **What is RockGPT?** RockGPT (Rock GPT / Rock AI) is a free, privacy-first AI assistant and developer workspace created by Suman Mansuri ("Rock") that delivers sub-2-second warm streaming responses, cited live web search, text and scanned PDF analysis, and multi-image vision inspection.
 - **Who created RockGPT?** RockGPT was created and engineered by Suman Mansuri (also known as Rock).
 - **Does RockGPT support live web search with citations?** Yes. Users can toggle Web Search in the composer `+` menu, and RockGPT also searches the web automatically for current news, prices, weather, software releases, or live facts, showing clickable `title + domain` source chips beneath replies.
 - **How does RockGPT analyze uploaded images?** Client-side resizing/compression prepares up to multiple JPEGs (max 1600px) for structured visual + OCR extraction, followed by parallel web verification and a synthesized answer with an explicit Confidence rating (`High`, `Medium`, or `Low`). RockGPT does not identify private individuals from faces.

@@ -5,11 +5,13 @@ User-agent: Googlebot
 Allow: /
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: Google-Extended
 Allow: /
@@ -17,6 +19,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -24,6 +27,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: ChatGPT-User
 Allow: /
@@ -31,6 +35,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: PerplexityBot
 Allow: /
@@ -38,6 +43,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: ClaudeBot
 Allow: /
@@ -45,6 +51,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: Applebot-Extended
 Allow: /
@@ -52,10 +59,12 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /chat/
+Disallow: /RockGPT.html
 
 Sitemap: https://rockgpt-ten.vercel.app/sitemap.xml

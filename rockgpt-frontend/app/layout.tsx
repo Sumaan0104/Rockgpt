@@ -15,22 +15,24 @@ const SITE_URL = (process.env.APP_URL || "https://rockgpt-ten.vercel.app").repla
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "RockGPT – Official AI Assistant & Workspace by Suman Mansuri",
+    default: "RockGPT (Rock AI) – Official Free AI Assistant by Suman Mansuri",
     template: "%s | RockGPT",
   },
   description:
-    "RockGPT (Rock GPT) is the ultra-fast, privacy-first AI assistant by Suman Mansuri featuring real-time cited web search, multi-image vision analysis, software engineering, math, and document understanding.",
+    "RockGPT (also searched as Rock GPT and Rock AI) is a fast, free, privacy-first AI assistant by Suman Mansuri with real-time cited web search, multi-image vision, text & scanned PDF reading, and coding workflows.",
   keywords: [
     "RockGPT",
     "Rock GPT",
+    "Rock AI",
+    "Rock AI Assistant",
     "ROCKGPT",
     "RockGPT AI",
     "RockGPT official",
+    "RockGPT free",
     "Suman Mansuri",
     "RockGPT login",
-    "AI assistant with web search",
-    "AI coding assistant",
-    "multimodal vision AI workspace",
+    "free AI assistant with web search",
+    "AI PDF reader and vision assistant",
   ],
   authors: [{ name: "Suman Mansuri", url: `${SITE_URL}/about` }],
   creator: "Suman Mansuri",
@@ -54,9 +56,9 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "RockGPT",
-    title: "RockGPT – Official AI Assistant & Workspace",
+    title: "RockGPT (Rock AI) – Official Free AI Assistant & Workspace",
     description:
-      "Ultra-fast, privacy-first AI assistant engineered by Suman Mansuri for code, documents, math, research, and vision.",
+      "Free, privacy-first AI assistant engineered by Suman Mansuri for code, PDFs, math, cited research, and vision.",
     locale: "en_US",
     images: [
       {
@@ -77,9 +79,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "RockGPT – Official AI Assistant & Workspace",
+    title: "RockGPT (Rock AI) – Official Free AI Assistant & Workspace",
     description:
-      "Ultra-fast, secure AI assistant by Suman Mansuri for coding, math, vision, and deep research.",
+      "Free, fast, secure AI assistant by Suman Mansuri for coding, PDFs, math, vision, and live cited web search.",
     images: [
       {
         url: "/preview.png?v=20261125",
@@ -129,11 +131,11 @@ const JSON_LD = {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       name: "RockGPT",
-      alternateName: ["Rock GPT", "ROCKGPT", "RockGPT AI"],
+      alternateName: ["Rock GPT", "Rock AI", "ROCKGPT", "RockGPT AI"],
       url: `${SITE_URL}/`,
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
       description:
-        "Official RockGPT AI workspace engineered by Suman Mansuri for high-velocity chat, software engineering, and vision.",
+        "Official free RockGPT (Rock GPT / Rock AI) workspace engineered by Suman Mansuri for fast streaming chat, software engineering, PDF inspection, cited web search, and vision.",
       publisher: { "@id": `${SITE_URL}/#organization` },
       potentialAction: {
         "@type": "SearchAction",
@@ -145,7 +147,7 @@ const JSON_LD = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: "RockGPT",
-      alternateName: ["Rock GPT"],
+      alternateName: ["Rock GPT", "Rock AI"],
       url: `${SITE_URL}/`,
       logo: {
         "@type": "ImageObject",
@@ -166,32 +168,33 @@ const JSON_LD = {
       "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#app`,
       name: "RockGPT",
-      alternateName: ["Rock GPT", "ROCKGPT AI"],
+      alternateName: ["Rock GPT", "Rock AI", "ROCKGPT AI"],
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web, iOS, Android, Windows, macOS",
       url: `${SITE_URL}/`,
       image: `${SITE_URL}/rockgpt-logo-2026.png?v=20261125`,
       screenshot: `${SITE_URL}/preview.png?v=20261125`,
-      dateModified: "2026-12-19",
+      dateModified: "2026-12-24",
       isAccessibleForFree: true,
       author: {
         "@type": "Person",
         name: "Suman Mansuri",
       },
       publisher: { "@id": `${SITE_URL}/#organization` },
-      offers: [
-        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
-        { "@type": "Offer", name: "Plus", price: "149", priceCurrency: "INR" },
-        { "@type": "Offer", name: "Pro", price: "399", priceCurrency: "INR" },
-      ],
+      offers: {
+        "@type": "Offer",
+        name: "Free",
+        price: "0",
+        priceCurrency: "INR",
+      },
       featureList:
-        "Real-time SSE AI streaming, Live Web Search with source citations, Multi-image Vision Inspection & Search, Fast/Think/Deep reasoning modes, Document upload, Markdown & LaTeX rendering, Encrypted 6-digit OTP authentication",
+        "Real-time SSE AI streaming, Live Web Search with source citations, Text & Scanned PDF Reading with page citations, Multi-image Vision Inspection & Search, Fast/Think/Deep reasoning modes, Markdown & LaTeX rendering, Encrypted 6-digit OTP authentication",
     },
     {
       "@type": "WebPage",
       "@id": `${SITE_URL}/#webpage`,
       url: `${SITE_URL}/`,
-      name: "RockGPT – Official AI Assistant & Workspace by Suman Mansuri",
+      name: "RockGPT (Rock AI) – Official Free AI Assistant & Workspace by Suman Mansuri",
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: { "@id": `${SITE_URL}/#app` },
       primaryImageOfPage: {
@@ -200,7 +203,7 @@ const JSON_LD = {
         width: 1200,
         height: 630,
       },
-      dateModified: "2026-12-19",
+      dateModified: "2026-12-24",
       speakable: {
         "@type": "SpeakableSpecification",
         cssSelector: ["#aeo-summary", ".aeo-answer", "h1"],
@@ -212,10 +215,10 @@ const JSON_LD = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "What is RockGPT (Rock GPT)?",
+          name: "What is RockGPT (Rock GPT / Rock AI)?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "RockGPT (also written as Rock GPT) is an ultra-fast, privacy-first AI assistant and cognitive workspace engineered by Suman Mansuri featuring real-time streaming chat, cited live web search, multi-image vision analysis, software engineering, and LaTeX math reasoning.",
+            text: "RockGPT (also written as Rock GPT or Rock AI) is a free, ultra-fast, privacy-first AI assistant and workspace engineered by Suman Mansuri featuring real-time streaming chat, cited live web search, multi-image vision inspection, text and scanned PDF understanding, software engineering, and LaTeX math reasoning.",
           },
         },
         {
@@ -223,7 +226,7 @@ const JSON_LD = {
           name: "Is RockGPT free to use?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. RockGPT offers a free tier with an instant preview on first visit and free account access via email OTP or Google Sign-In, alongside optional Plus and Pro plans.",
+            text: "Yes. RockGPT is free for everyone, offering an instant guest preview on first visit and free account access via 6-digit email OTP verification or Google Sign-In.",
           },
         },
         {
@@ -236,10 +239,10 @@ const JSON_LD = {
         },
         {
           "@type": "Question",
-          name: "Can RockGPT analyze photos and screenshots?",
+          name: "Can RockGPT analyze photos, screenshots, and PDFs?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. Users can upload multiple photos, product labels, plants, food, landmarks, error screenshots, or handwritten notes. RockGPT extracts visible text, runs verifying web searches, and provides cited explanations with an explicit confidence level without identifying private individuals from faces.",
+            text: "Yes. Users can upload multiple photos, product labels, plants, food, landmarks, error screenshots, code files, and both digital text and scanned PDFs. RockGPT references pages where possible, extracts visible text, runs verifying web searches for images, and never identifies private individuals from faces.",
           },
         },
         {

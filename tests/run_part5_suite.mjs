@@ -134,7 +134,7 @@ async function callChatSSE(baseUrl, token, body) {
 async function main() {
   const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
   if (mongoUri) {
-    await mongoose.connect(mongoUri, { maxPoolSize: 10, serverSelectionTimeoutMS: 6000 });
+    await mongoose.connect(mongoUri, { maxPoolSize: 10, serverSelectionTimeoutMS: 12000 });
   }
   const app = express();
   app.use(express.json({ limit: "10mb" }));

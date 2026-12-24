@@ -4,21 +4,21 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms of Service governing the RockGPT AI assistant, 3-minute guest preview, email OTP & Google OAuth accounts, Plus/Pro subscriptions, and acceptable use.",
+    "Terms of Service governing the free RockGPT (Rock AI) assistant, guest preview, email OTP & Google OAuth accounts, and acceptable use.",
   alternates: { canonical: "/terms" },
   openGraph: {
     type: "article",
     url: "/terms",
     title: "Terms of Service | RockGPT",
     description:
-      "Terms of Service for RockGPT: 3-minute guest preview, email OTP and Google OAuth accounts, Free/Plus/Pro plans, and acceptable use.",
+      "Terms of Service for RockGPT (Rock AI): free access for everyone, guest preview, email OTP and Google OAuth accounts, and acceptable use.",
     images: [{ url: "/preview.png?v=20261125", width: 1200, height: 630, type: "image/png", alt: "RockGPT Terms of Service" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Terms of Service | RockGPT",
     description:
-      "Terms of Service for RockGPT: 3-minute guest preview, email OTP and Google OAuth accounts, Free/Plus/Pro plans, and acceptable use.",
+      "Terms of Service for RockGPT (Rock AI): free access for everyone, guest preview, email OTP and Google OAuth accounts, and acceptable use.",
     images: [{ url: "/preview.png?v=20261125", alt: "RockGPT Terms of Service" }],
   },
 };
@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
 
         <article className="policy-body">
           <h1>Terms of Service</h1>
-          <p className="policy-updated">Last updated: December 19, 2026 · Engineered by Suman Mansuri</p>
+          <p className="policy-updated">Last updated: December 24, 2026 · Engineered by Suman Mansuri</p>
 
           <section>
             <h2>1. Acceptance of Terms</h2>
@@ -62,12 +62,11 @@ export default function TermsOfServicePage() {
           </section>
 
           <section>
-            <h2>3. Plans &amp; Billing (Free, Plus, Pro)</h2>
+            <h2>3. Free Access for Everyone</h2>
             <p>
-              RockGPT offers a Free tier (standard chat, live cited web search, Fast/Think/Deep reasoning, multi-image
-              vision, and document analysis), Plus (₹149/month for priority routing and expanded uploads), and Pro
-              (₹399/month for high-speed unlimited-style inference). Paid upgrades via UPI are activated upon payment
-              verification.
+              RockGPT is free for everyone, providing real-time streaming chat, live cited web search, Fast/Think/Deep
+              reasoning modes, multi-image vision inspection, and text/scanned PDF document analysis. Signing in via email
+              OTP or Google OAuth saves your per-user chat history securely in MongoDB across devices.
             </p>
           </section>
 

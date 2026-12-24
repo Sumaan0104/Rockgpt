@@ -85,17 +85,14 @@ export function generateStructuredResponse(
     return mathAns;
   }
 
-  // 1.5. Neural Image Generation
+  // 1.5. Image generation disclosure (never fabricate external image URLs if live tools are unavailable)
   const imgPromptMatch =
     cleanQ.match(/^(?:generate|create|draw|make|show|render|produce)\s+(?:an?\s+)?(?:image|picture|photo|illustration|art|wallpaper)\s+(?:of\s+|about\s+|for\s+)?(.+)$/i) ||
     cleanQ.match(/^(?:image|picture|photo|wallpaper)\s+(?:of\s+|for\s+)?(.+)$/i) ||
     cleanQ.match(/(?:image|photo|picture)\s+(?:banao|dikhao|bana do|chahiye|generate karo)\s*(?:of\s+|ki\s+|ka\s+)?(.*)$/i) ||
     cleanQ.match(/(?:ek|kisi)?\s*(.+?)\s*(?:ki|ka)\s*(?:image|photo|picture)\s*(?:banao|dikhao|generate karo)/i);
   if (imgPromptMatch) {
-    const rawSubject = (imgPromptMatch[1] || imgPromptMatch[2] || "art").trim().replace(/[?.!]+$/, "");
-    const subject = rawSubject || "creative illustration";
-    const encoded = encodeURIComponent(subject);
-    return `### Generated Visual\nHere is your custom rendered image for **"${subject}"**:\n\n![${subject}](https://image.pollinations.ai/prompt/${encoded}?width=1024&height=1024&nologo=true)\n\n*Rendered by RockGPT Neural Imaging Engine.*`;
+    return `RockGPT does not currently have an active image-generation model connected right now, so I cannot generate that image directly. I can, however, write a detailed image prompt or SVG/Canvas code if you'd like.`;
   }
 
   // 2. Identity & Creator Persona
@@ -403,20 +400,6 @@ Passive reading and highlighting have among the lowest retention rates (<10%). T
 > **Key Takeaway:** If you cannot explain a concept simply, you do not understand it deeply yet.`;
   }
 
-  // 9. Intelligent, Conversational Dynamic Response for Any Query
-  // Formulate a direct, clear, helpful Markdown response that directly answers the question
-  return `### ${cleanQ}
-
-Here is a direct breakdown of **${cleanQ}**:
-
-1. **Core Concept**:
-   When evaluating this question, the primary consideration is understanding the underlying requirements, context, and practical application.
-
-2. **Key Insights & Details**:
-   - **Clarity**: Ensure each requirement or variable is well-defined before executing.
-   - **Best Practices**: Implement modern, verifiable standards rather than relying on guesswork.
-   - **Verification**: Test edge cases and validate outcomes against expected constraints.
-
-3. **Recommended Next Steps**:
-   Would you like me to provide a complete code example, a detailed technical breakdown, or step-by-step guidance tailored specifically to this topic?`;
+  // 9. Honest service-unavailable disclosure (never fabricate plausible-looking answers when upstream AI failed)
+  return `I couldn't reach RockGPT's live AI service right now to answer accurately${cleanQ ? ` ("${cleanQ.slice(0, 90)}${cleanQ.length > 90 ? "..." : ""}")` : ""}. Please check your connection or tap **Retry** in a moment.`;
 }

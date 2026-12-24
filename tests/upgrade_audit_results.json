@@ -1,0 +1,134 @@
+{
+  "timestamp": "2026-12-24T05:55:25.100Z",
+  "passed": 21,
+  "failed": 0,
+  "skipped": [],
+  "results": [
+    {
+      "section": "PDF Unit",
+      "name": "Extracts multi-page digital PDF with [Page N] labels",
+      "status": "PASS",
+      "detail": "pages=2 chars=147"
+    },
+    {
+      "section": "PDF Unit",
+      "name": "Classifies bitmap-only PDF accurately as scanned (needsMultimodal=true)",
+      "status": "PASS",
+      "detail": "scanned=true multimodal=true"
+    },
+    {
+      "section": "PDF Unit",
+      "name": "Rejects invalid %PDF header honestly",
+      "status": "PASS",
+      "detail": "File \"corrupt.pdf\" does not have a valid %PDF header and may be corrupted."
+    },
+    {
+      "section": "PDF Unit",
+      "name": "Rejects corrupted internal PDF structure honestly",
+      "status": "PASS",
+      "detail": "PDF \"broken_xref.pdf\" could not be read cleanly (invalid or damaged PDF structure)."
+    },
+    {
+      "section": "PDF Unit",
+      "name": "Rejects oversized PDF (>3.2MB) cleanly",
+      "status": "PASS",
+      "detail": "PDF \"huge.pdf\" (3.50 MB) exceeds the 3 MB limit for live inspection."
+    },
+    {
+      "section": "Search Router",
+      "name": "Rewrites anaphoric follow-up search query with prior turn topic",
+      "status": "PASS",
+      "detail": "searchQuery=\"Explain React Server Components in Next.js — What is its latest release version?\""
+    },
+    {
+      "section": "Search Router",
+      "name": "Skips unnecessary search for pure coding prompt",
+      "status": "PASS",
+      "detail": "general_knowledge"
+    },
+    {
+      "section": "Search Router",
+      "name": "Deduplicates and ranks official primary sources ahead of Q&A forums",
+      "status": "PASS",
+      "detail": "nodejs.org, en.wikipedia.org, quora.com"
+    },
+    {
+      "section": "Search Fallback",
+      "name": "Free zero-key FX fallback resolves USD to INR with source chip",
+      "status": "PASS",
+      "detail": "Exchange rate (2026-12-23): 1 USD = 92.85 INR"
+    },
+    {
+      "section": "Search Fallback",
+      "name": "Free zero-key official Node.js release fallback resolves version with source chip",
+      "status": "PASS",
+      "detail": "Official Node.js releases: Latest LTS is v26.15.1 (Lithium) (released 2026-12-17); La"
+    },
+    {
+      "section": "PDF E2E",
+      "name": "Digital text PDF Q&A extracts exact invoice number, amount & page citation",
+      "status": "PASS",
+      "detail": "first=351ms total=454ms reply=\"Based on the provided PDF content:  *   **Invoice Number:** RK-2026-99 *   **Total Amount:** Rs 4850  **Citation:** [Pag\""
+    },
+    {
+      "section": "PDF E2E",
+      "name": "Multi-turn PDF follow-up remembers Page 2 warranty & delivery date without re-uploading",
+      "status": "PASS",
+      "detail": "first=410ms reply=\"*   **Warranty Duration:** 24 Months *   **Delivery Date:** March 15, 2026  **Citation:** [Page 2 of 2]\""
+    },
+    {
+      "section": "PDF E2E",
+      "name": "Corrupt PDF returns honest error without hallucination",
+      "status": "PASS",
+      "detail": "reply=\"**Unable to read PDF attachment:** - File \"bad.pdf\" does not have a valid %PDF header and may be cor\""
+    },
+    {
+      "section": "PDF E2E",
+      "name": "Scanned PDF OCR read bitmap text accurately via multimodal Gemini",
+      "status": "PASS",
+      "detail": "first=4573ms total=4720ms readExact=true reply=\"There is no code written on [Page 1] of the PDF. The page only contains the text:  `SCAN 9042`\""
+    },
+    {
+      "section": "Web Search E2E",
+      "name": "Returns synthesized answer with live source chips and zero raw 【...】 markers",
+      "status": "PASS",
+      "detail": "first=711ms total=810ms sources=1 reply=\"The current Node.js LTS release is **v26.15.1** (codenamed **Lithium**).  It was released on **December 17, 2026**.\""
+    },
+    {
+      "section": "SEO & Schema",
+      "name": "Zero Plus/Pro/₹149/₹399 mentions in public SEO files",
+      "status": "PASS",
+      "detail": "files=9"
+    },
+    {
+      "section": "SEO & Schema",
+      "name": "All static landing JSON-LD schemas parse validly",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "SEO & Schema",
+      "name": "All icon/image/llms asset paths exist in public/",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "SEO & Schema",
+      "name": "robots.txt blocks /RockGPT.html & points to sitemap.xml; RockGPT.html marked noindex",
+      "status": "PASS",
+      "detail": "verified"
+    },
+    {
+      "section": "SEO & Schema",
+      "name": "sitemap.xml excludes /RockGPT.html and lists canonical pages cleanly",
+      "status": "PASS",
+      "detail": "verified"
+    },
+    {
+      "section": "Brain & Honesty",
+      "name": "Outage fallback never returns canned essays or unverified pollinations URLs",
+      "status": "PASS",
+      "detail": "verified"
+    }
+  ]
+}

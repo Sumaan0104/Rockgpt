@@ -1,6 +1,7 @@
 import { generateStructuredResponse, type ModelMessage } from "./ai-knowledge";
 import { getBackendUrl } from "./backend-auth";
 import { buildRockGptSystemPrompt } from "./system-prompt";
+import { inspectPdfAttachment, isPdfAttachment } from "./pdf";
 import {
   cleanCitationMarkers,
   createCitationStripper,
@@ -8,11 +9,12 @@ import {
   filterAvailableModels,
   getSearchCache,
   markModelRateLimited,
+  rankAndDeduplicateSources,
+  resolveSearchContext,
   runParallelWebSearches,
   runSingleWebSearch,
   selectGroqModels,
   setSearchCache,
-  shouldUseWebSearch,
   trimHistoryWithSummary,
   type AiMode,
   type WebSource,
@@ -21,9 +23,20 @@ import {
 export type StreamAttachment = {
   name?: string;
   type?: string;
+  size?: number;
   text?: string;
+  historyText?: string;
   dataUrl?: string;
   url?: string;
+  pdfInspected?: boolean;
+  pdfMeta?: {
+    totalPages: number;
+    isLikelyScanned: boolean;
+    needsMultimodal: boolean;
+    nonWsChars: number;
+    truncated: boolean;
+    base64Data: string;
+  };
 };
 
 export type { AiMode, WebSource, ModelMessage };
@@ -127,6 +140,46 @@ const VISION_JSON_INSTRUCTION = `Analyze ALL attached image(s) carefully and ret
 }
 Rules: Never identify private/real people from faces (set has_real_person_face: true and describe clothing/setting only). Extract all visible text. Leave search_queries empty [] only for purely private/abstract photos.`;
 
+const GEMINI_STEP1_MODELS = [
+  "gemini-3-flash-preview",
+  "gemini-flash-lite-latest",
+];
+
+const GEMINI_VISION_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3-flash-preview",
+  "gemini-flash-latest",
+];
+
+function parseVisionJsonResilient(rawText = "") {
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    const strField = (k: string) => {
+      const m = rawText.match(new RegExp(`"${k}"\\s*:\\s*"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"?`));
+      return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, " ") : "";
+    };
+    const arrField = (k: string) => {
+      const m = rawText.match(new RegExp(`"${k}"\\s*:\\s*\\[([^\\]]*)`));
+      if (!m) return [];
+      return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter(Boolean);
+    };
+    const queries = arrField("search_queries");
+    const desc = strField("description");
+    if (!queries.length && !desc) return null;
+    return {
+      image_type: strField("image_type") || "other",
+      description: desc,
+      visible_text: strField("visible_text"),
+      identifiers: arrField("identifiers"),
+      likely_intent: strField("likely_intent"),
+      search_queries: queries,
+      has_real_person_face: /"has_real_person_face"\s*:\s*true/i.test(rawText),
+      is_ambiguous: /"is_ambiguous"\s*:\s*true/i.test(rawText),
+    };
+  }
+}
+
 async function extractVisionStructured(allImgs: string[], userQuestion: string) {
   if (!GEMINI_API_KEY || !allImgs.length) return null;
   const imgParts: any[] = [];
@@ -140,50 +193,50 @@ async function extractVisionStructured(allImgs: string[], userQuestion: string) 
     ? `User's question: "${userQuestion.trim()}"\n\n${VISION_JSON_INSTRUCTION}`
     : VISION_JSON_INSTRUCTION;
 
-  for (const gemModel of ["gemini-flash-lite-latest", "gemini-flash-latest"]) {
-    const maxAttempts = gemModel === "gemini-flash-lite-latest" ? 3 : 2;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${gemModel}:generateContent?key=${GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: promptText }, ...imgParts] }],
-              generationConfig: {
-                temperature: 0.2,
-                maxOutputTokens: 900,
-                responseMimeType: "application/json",
-              },
-            }),
-            signal: AbortSignal.timeout(15_000),
-          }
-        );
-        if ((resp.status === 429 || resp.status === 503) && attempt + 1 < maxAttempts) {
-          await new Promise((r) => setTimeout(r, 2500 + attempt * 1500));
-          continue;
+  for (const gemModel of filterAvailableModels(GEMINI_STEP1_MODELS)) {
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${gemModel}:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: promptText }, ...imgParts] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 2048,
+              responseMimeType: "application/json",
+            },
+          }),
+          signal: AbortSignal.timeout(9_500),
         }
-        if (!resp.ok) break;
-        const d = await resp.json();
-        let raw = (d.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
-        raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
-        if (!raw) break;
-        const parsed = JSON.parse(raw);
-        return {
-          image_type: String(parsed.image_type || "other"),
-          description: String(parsed.description || ""),
-          visible_text: String(parsed.visible_text || ""),
-          identifiers: Array.isArray(parsed.identifiers) ? parsed.identifiers.map(String) : [],
-          likely_intent: String(parsed.likely_intent || ""),
-          search_queries: Array.isArray(parsed.search_queries) ? parsed.search_queries.map(String).slice(0, 3) : [],
-          has_real_person_face: Boolean(parsed.has_real_person_face),
-          is_ambiguous: Boolean(parsed.is_ambiguous),
-        };
-      } catch {
-        break;
+      );
+      if (resp.status === 429) {
+        const errBody = await resp.text().catch(() => "");
+        markModelRateLimited(gemModel, errBody || "try again in 15s");
+        continue;
       }
-    }
+      if (resp.status === 503) {
+        continue;
+      }
+      if (!resp.ok) continue;
+      const d = await resp.json();
+      let raw = (d.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
+      raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+      if (!raw) continue;
+      const parsed = parseVisionJsonResilient(raw);
+      if (!parsed) continue;
+      return {
+        image_type: String(parsed.image_type || "other"),
+        description: String(parsed.description || ""),
+        visible_text: String(parsed.visible_text || ""),
+        identifiers: Array.isArray(parsed.identifiers) ? parsed.identifiers.map(String) : [],
+        likely_intent: String(parsed.likely_intent || ""),
+        search_queries: Array.isArray(parsed.search_queries) ? parsed.search_queries.map(String).slice(0, 3) : [],
+        has_real_person_face: Boolean(parsed.has_real_person_face),
+        is_ambiguous: Boolean(parsed.is_ambiguous),
+      };
+    } catch {}
   }
   return null;
 }
@@ -227,11 +280,60 @@ export async function createChatStream({
   const isFast = resolvedMode === "fast";
   const isDeep = resolvedMode === "deep";
 
+  const rawUserPrompt =
+    [...messages].reverse().find((m) => m.role === "user")?.content || "";
+
   const attTexts: string[] = [];
+  const pdfErrors: string[] = [];
+  const multimodalPdfs: NonNullable<StreamAttachment["pdfMeta"] & { name: string; formattedText: string }>[] = [];
+  let hasAnyPdf = false;
+
   for (const a of attachments || []) {
+    if (isPdfAttachment(a)) {
+      hasAnyPdf = true;
+      if (a.pdfInspected && a.pdfMeta) {
+        if (a.text && a.text.trim()) {
+          attTexts.push(a.text);
+        }
+        if (a.pdfMeta.needsMultimodal && a.pdfMeta.base64Data) {
+          multimodalPdfs.push({
+            ...a.pdfMeta,
+            name: a.name || "document.pdf",
+            formattedText: a.text || "",
+          });
+        }
+      } else {
+        const res = await inspectPdfAttachment(a, rawUserPrompt);
+        if (!res.ok) {
+          pdfErrors.push(res.error);
+        } else {
+          if (res.formattedText) attTexts.push(res.formattedText);
+          if (res.needsMultimodal && res.base64Data) {
+            multimodalPdfs.push({
+              name: res.name,
+              totalPages: res.totalPages,
+              isLikelyScanned: res.isLikelyScanned,
+              needsMultimodal: res.needsMultimodal,
+              nonWsChars: res.nonWsChars,
+              truncated: res.truncated,
+              base64Data: res.base64Data,
+              formattedText: res.formattedText,
+            });
+          }
+        }
+      }
+      continue;
+    }
+
     if (a?.text && a.text.trim()) {
       attTexts.push(`[Attached File: ${a.name || "document"}]\n\`\`\`\n${a.text.slice(0, 24_000)}\n\`\`\``);
     }
+  }
+
+  if (pdfErrors.length > 0) {
+    return (async function* yieldPdfErrors() {
+      yield `**Unable to read PDF attachment:**\n${pdfErrors.map((e) => `- ${e}`).join("\n")}`;
+    })();
   }
 
   const allImgs: string[] = [];
@@ -243,6 +345,11 @@ export async function createChatStream({
     }
   }
   const hasImage = allImgs.length > 0;
+  const hasMultimodalMedia = hasImage || multimodalPdfs.length > 0;
+
+  if (hasAnyPdf && !hasImage && !multimodalPdfs.length) {
+    onStatus?.("Reading PDF...");
+  }
 
   const trimmedHistory = trimHistoryWithSummary(messages, 10, 900);
   const augmentedMessages = trimmedHistory.map((m, idx) => {
@@ -257,20 +364,22 @@ export async function createChatStream({
 
   const lastUserQuery =
     augmentedMessages.filter((m) => m.role === "user").pop()?.content || "";
+  const effectiveSearchQuery = rawUserPrompt.trim() || lastUserQuery;
 
-  const searchDecision = shouldUseWebSearch(lastUserQuery, {
+  const searchDecision = resolveSearchContext(effectiveSearchQuery, messages, {
     explicitWebSearch: webSearch,
-    hasImages: hasImage,
+    hasImages: hasMultimodalMedia || hasAnyPdf,
   });
+  const searchQuery = searchDecision.searchQuery || effectiveSearchQuery;
 
   const systemPrompt = buildRockGptSystemPrompt({
     mode: resolvedMode,
     instructions,
-    userQuery: lastUserQuery,
+    userQuery: effectiveSearchQuery,
   });
 
   async function* fallbackGenerator() {
-    const structuredReply = generateStructuredResponse(lastUserQuery, augmentedMessages, projectName);
+    const structuredReply = generateStructuredResponse(effectiveSearchQuery, augmentedMessages, projectName);
     const parts = structuredReply.split(/(\s+)/);
     for (let i = 0; i < parts.length; i++) {
       yield parts[i];
@@ -280,11 +389,16 @@ export async function createChatStream({
     }
   }
 
-  // 1. MULTI-IMAGE VISION + PARALLEL WEB SEARCH PATH
-  if (hasImage && GEMINI_API_KEY) {
+  // 1. MULTI-IMAGE VISION & MULTIMODAL/SCANNED PDF PATH
+  if (hasMultimodalMedia && GEMINI_API_KEY) {
     try {
-      onStatus?.("Inspecting image...");
-      const structured = await extractVisionStructured(allImgs, lastUserQuery);
+      if (hasImage) {
+        onStatus?.(multimodalPdfs.length ? "Inspecting media & PDF..." : "Inspecting image...");
+      } else {
+        const anyScanned = multimodalPdfs.some((p) => p.isLikelyScanned);
+        onStatus?.(anyScanned ? "Inspecting scanned PDF..." : "Inspecting PDF layout...");
+      }
+      const structured = hasImage ? await extractVisionStructured(allImgs, rawUserPrompt || lastUserQuery) : null;
 
       let searchContext = "";
       let collectedSources: WebSource[] = [];
@@ -311,6 +425,14 @@ export async function createChatStream({
         }
       }
 
+      const pdfGuide = multimodalPdfs.length
+        ? `PDF DOCUMENT INSPECTION RULES:
+- Inspect each attached PDF page carefully (${multimodalPdfs.map((p) => `"${p.name}" (${p.totalPages} pages)`).join(", ")}).
+- Cite specific page numbers like [Page 1] or "Page 2" whenever referencing content.
+- Rely ONLY on what is visibly legible in the PDF pages or verified text layer.
+- If a scanned page, handwriting, chart, or section is blurry, faded, cut off, or unreadable, say explicitly which page/part is unclear and NEVER guess or invent values.`
+        : "";
+
       const visionGuide = [
         structured
           ? `STRUCTURED VISUAL INSPECTION:
@@ -322,16 +444,19 @@ export async function createChatStream({
 - Face Detected: ${structured.has_real_person_face ? "YES (NEVER identify private individuals from faces; describe clothing/objects/setting only.)" : "No"}
 - Ambiguous: ${structured.is_ambiguous ? "YES (Give best guess and ask ONE short clarifying question.)" : "No"}`
           : "",
+        pdfGuide,
         searchContext
           ? `LIVE WEB SEARCH RESULTS FOR THIS IMAGE:\n${searchContext}`
           : queries.length > 0
           ? "WEB SEARCH NOTE: Live search could not run — note briefly and answer from visual observation + knowledge."
           : "",
-        `IMAGE RESPONSE RULES:
+        hasImage
+          ? `IMAGE RESPONSE RULES:
 - ${lastUserQuery.trim() ? "Answer the user's question first." : "Provide a clear identification and helpful context."}
 - Combine visible facts from ALL attached image(s) with sourced facts.
 - Never identify real people from faces.
-- Include a mandatory standalone line immediately after the opening identification formatted strictly as: Confidence: High (or Medium / Low).`,
+- Include a mandatory standalone line immediately after the opening identification formatted strictly as: Confidence: High (or Medium / Low).`
+          : "",
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -340,81 +465,93 @@ export async function createChatStream({
       const contents = augmentedMessages
         .filter((m) => m.role !== "system")
         .map((m, idx, arr) => {
-          const parts: any[] = [{ text: m.content || (m.role === "user" ? "Analyze the attached image(s)." : "...") }];
+          const parts: any[] = [{ text: m.content || (m.role === "user" ? "Analyze the attached files." : "...") }];
           if (idx === arr.length - 1 && m.role === "user") {
             for (const dataUrl of allImgs.slice(0, 6)) {
               const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
               if (match) parts.push({ inline_data: { mime_type: match[1], data: match[2] } });
             }
+            for (const pdf of multimodalPdfs.slice(0, 3)) {
+              parts.push({ inline_data: { mime_type: "application/pdf", data: pdf.base64Data } });
+            }
           }
           return { role: m.role === "assistant" ? "model" : "user", parts };
         });
 
-      for (const gemModel of ["gemini-flash-lite-latest", "gemini-flash-latest"]) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          let resp: Response;
-          try {
-            resp = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/${gemModel}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  contents,
-                  system_instruction: { parts: [{ text: fullVisionSysPrompt }] },
-                  generationConfig: {
-                    temperature: isFast ? 0.35 : 0.45,
-                    maxOutputTokens: isFast ? 2560 : isDeep ? 6144 : 4096,
-                  },
-                }),
-                signal: AbortSignal.timeout(24_000),
-              }
-            );
-          } catch {
-            break;
-          }
-          if ((resp.status === 429 || resp.status === 503) && attempt === 0) {
-            await new Promise((r) => setTimeout(r, 2200));
-            continue;
-          }
-          if (resp.ok && resp.body) {
-            const reader = resp.body.getReader();
-            const decoder = new TextDecoder();
-            return (async function* streamGemini() {
-              let buffer = "";
-              let streamedAny = false;
-              try {
-                while (true) {
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  buffer += decoder.decode(value, { stream: true });
-                  const lines = buffer.split("\n");
-                  buffer = lines.pop() || "";
-                  for (const line of lines) {
-                    const trimmed = line.trim();
-                    if (!trimmed.startsWith("data:") || trimmed.includes("[DONE]")) continue;
-                    try {
-                      const parsed = JSON.parse(trimmed.slice(5).trim());
-                      for (const pt of parsed.candidates?.[0]?.content?.parts || []) {
-                        if (pt.text) {
-                          if (!streamedAny) onTiming?.({ firstTokenMs: Date.now() - startedAt, model: gemModel });
-                          streamedAny = true;
-                          yield pt.text;
-                        }
+      for (const gemModel of filterAvailableModels(GEMINI_VISION_MODELS)) {
+        let resp: Response;
+        try {
+          resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${gemModel}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents,
+                system_instruction: { parts: [{ text: fullVisionSysPrompt }] },
+                generationConfig: {
+                  temperature: isFast ? 0.3 : 0.4,
+                  maxOutputTokens: isFast ? 2560 : isDeep ? 6144 : 4096,
+                },
+              }),
+              signal: AbortSignal.timeout(16_000),
+            }
+          );
+        } catch {
+          continue;
+        }
+        if (resp.status === 429) {
+          const errBody = await resp.text().catch(() => "");
+          markModelRateLimited(gemModel, errBody || "try again in 15s");
+          continue;
+        }
+        if (resp.status === 503) {
+          continue;
+        }
+        if (resp.ok && resp.body) {
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder();
+          return (async function* streamGemini() {
+            let buffer = "";
+            let streamedAny = false;
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+                for (const line of lines) {
+                  const trimmed = line.trim();
+                  if (!trimmed.startsWith("data:") || trimmed.includes("[DONE]")) continue;
+                  try {
+                    const parsed = JSON.parse(trimmed.slice(5).trim());
+                    for (const pt of parsed.candidates?.[0]?.content?.parts || []) {
+                      if (pt.text) {
+                        if (!streamedAny) onTiming?.({ firstTokenMs: Date.now() - startedAt, model: gemModel });
+                        streamedAny = true;
+                        yield pt.text;
                       }
-                    } catch {}
-                  }
+                    }
+                  } catch {}
                 }
-              } catch {}
-              if (!streamedAny) yield* fallbackGenerator();
-            })();
-          }
-          break;
+              }
+            } catch {}
+            if (!streamedAny) {
+              const scannedErr = multimodalPdfs.some((p) => p.isLikelyScanned && p.nonWsChars < 50);
+              if (scannedErr) {
+                yield "Visual PDF inspection returned no readable output right now. Please retry in a moment or upload crisp screenshots of the relevant pages.";
+              } else {
+                yield* fallbackGenerator();
+              }
+            }
+          })();
         }
       }
 
-      // If Gemini streaming hit rate limits after Step 1 structured extraction succeeded, synthesize via Groq cleanly
-      if (GROQ_API_KEY && structured) {
+      // If Gemini streaming hit rate limits after Step 1 structured extraction OR readable text PDF exists, synthesize cleanly via Groq
+      const hasReadableTextFallback = !hasImage && multimodalPdfs.some((p) => !p.isLikelyScanned && p.formattedText);
+      if (GROQ_API_KEY && (structured || hasReadableTextFallback)) {
         const gResp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -429,7 +566,7 @@ export async function createChatStream({
                 role: "user",
                 content: lastUserQuery.trim()
                   ? lastUserQuery.trim()
-                  : "Identify and explain the uploaded image based on the structured visual inspection and search context.",
+                  : "Identify and explain the uploaded files based on the extracted details.",
               },
             ],
             reasoning_format: "hidden",
@@ -465,14 +602,14 @@ export async function createChatStream({
         }
       }
     } catch (err) {
-      console.warn("[Direct Vision Stream Warning]: Trying backend:", err);
+      console.warn("[Direct Vision/PDF Stream Warning]: Trying backend:", err);
     }
   }
 
-  // Fallback backend vision if frontend lacks GEMINI_API_KEY
-  if (hasImage) {
+  // Fallback backend vision/multimodal PDF if frontend lacks GEMINI_API_KEY or hit quota
+  if (hasMultimodalMedia) {
     try {
-      onStatus?.("Inspecting image...");
+      onStatus?.(hasImage ? "Inspecting image..." : "Inspecting PDF...");
       const backendUrl = await getBackendUrl();
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -493,9 +630,18 @@ export async function createChatStream({
 
       const backendMessages = augmentedMessages.map((m, idx) => {
         if (idx === augmentedMessages.length - 1 && m.role === "user") {
-          const contentParts: any[] = [{ type: "text", text: m.content || "Describe and analyze this image." }];
+          const contentParts: any[] = [{ type: "text", text: m.content || "Analyze the attached files." }];
           for (const url of allImgs.slice(0, 6)) contentParts.push({ type: "image_url", image_url: { url } });
-          return { role: "user", content: contentParts };
+          return {
+            role: "user",
+            content: contentParts,
+            attachments: (attachments || []).map((a) => ({
+              name: a.name,
+              type: a.type,
+              dataUrl: a.dataUrl,
+              text: a.text,
+            })),
+          };
         }
         return { role: m.role, content: m.content };
       });
@@ -536,21 +682,36 @@ export async function createChatStream({
               } catch {}
             }
           }
-          if (!streamedAny) yield* fallbackGenerator();
+          if (!streamedAny) {
+            if (hasImage || multimodalPdfs.some((p) => p.isLikelyScanned && p.nonWsChars < 50)) {
+              yield "I couldn't inspect that visual upload right now because the vision/OCR service is temporarily busy. Please try again in a moment.";
+            } else {
+              yield* fallbackGenerator();
+            }
+          }
         })();
       }
     } catch (err) {
-      console.warn("[Backend Vision Error]:", err);
+      console.warn("[Backend Vision/PDF Error]:", err);
+    }
+
+    if (hasImage || multimodalPdfs.some((p) => p.isLikelyScanned && p.nonWsChars < 50)) {
+      return (async function* honestVisionUnavailable() {
+        const scanned = multimodalPdfs.find((p) => p.isLikelyScanned);
+        yield scanned
+          ? `I detected ${scanned.totalPages} page(s) in "${scanned.name}", which appears to be a scanned or image-based PDF with no selectable text layer. Visual PDF inspection is temporarily unavailable right now — please retry in a moment or upload clear screenshots of the pages.`
+          : "I couldn't inspect that image right now because the vision service is temporarily rate-limited or unavailable. Please try again in a moment.";
+      })();
     }
   }
 
   // 2. PRIMARY ENGINE: Groq Streaming + Real Built-in browser_search + 10-Min Cache + Model Routing
   if (GROQ_API_KEY) {
-    if (searchDecision.useSearch && lastUserQuery) {
-      const cached = getSearchCache(lastUserQuery, `chat:${resolvedMode}`);
+    if (searchDecision.useSearch && searchQuery) {
+      const cached = getSearchCache(searchQuery, `chat:${resolvedMode}`);
       if (cached && cached.answer) {
         onStatus?.("Searching the web...");
-        if (cached.sources?.length) onSources?.(cached.sources);
+        if (cached.sources?.length) onSources?.(rankAndDeduplicateSources(cached.sources));
         onTiming?.({ searchMs: 0, firstTokenMs: Date.now() - startedAt, model: "cache" });
         return (async function* streamCached() {
           const chunks = cached.answer.match(/.{1,24}/gs) || [cached.answer];
@@ -559,7 +720,7 @@ export async function createChatStream({
       }
     }
 
-    const groqModels = selectGroqModels(lastUserQuery, resolvedMode, searchDecision.useSearch, messages.length);
+    const groqModels = selectGroqModels(searchQuery, resolvedMode, searchDecision.useSearch, messages.length);
     const groqMessages = [
       { role: "system", content: systemPrompt },
       ...augmentedMessages.map((m) => ({
@@ -568,7 +729,10 @@ export async function createChatStream({
       })),
     ];
 
-    const attemptGroq = async (useBrowserSearch: boolean, customMessages = groqMessages) => {
+    const attemptGroq = async (
+      useBrowserSearch: boolean,
+      customMessages = groqMessages
+    ): Promise<AsyncGenerator<string, void, unknown> | null> => {
       const baseNonSearch = Array.from(
         new Set([
           ...groqModels.filter((m) => m !== "openai/gpt-oss-safeguard-20b"),
@@ -585,12 +749,12 @@ export async function createChatStream({
 
       for (const model of activeList) {
         const streamCtrl = new AbortController();
-        const timeoutMs = useBrowserSearch ? 11_500 : 8_000;
+        const timeoutMs = useBrowserSearch ? 9_500 : 7_000;
         const connectTimer = setTimeout(() => streamCtrl.abort(), timeoutMs);
         const totalTimer = setTimeout(() => streamCtrl.abort(), 50_000);
 
         try {
-          const msgsForModel =
+          const baseMsgsForModel =
             model === "openai/gpt-oss-safeguard-20b"
               ? [
                   {
@@ -600,10 +764,21 @@ export async function createChatStream({
                   ...customMessages.slice(-2),
                 ]
               : customMessages;
+
+          // If follow-up search query was contextualized, give the search tool explicit unambiguous context on the final turn
+          const msgsForModel =
+            useBrowserSearch && searchQuery !== effectiveSearchQuery && baseMsgsForModel.length > 1
+              ? baseMsgsForModel.map((msg, i) =>
+                  i === baseMsgsForModel.length - 1 && msg.role === "user"
+                    ? { ...msg, content: `${msg.content}\n\n[Resolved search topic: ${searchQuery}]` }
+                    : msg
+                )
+              : baseMsgsForModel;
+
           const body: Record<string, any> = {
             model,
             messages: msgsForModel,
-            temperature: useBrowserSearch ? 0.35 : isFast ? 0.35 : isDeep ? 0.45 : 0.4,
+            temperature: useBrowserSearch ? 0.3 : isFast ? 0.35 : isDeep ? 0.45 : 0.4,
             max_completion_tokens:
               model === "openai/gpt-oss-safeguard-20b"
                 ? 500
@@ -649,12 +824,15 @@ export async function createChatStream({
             const stripper = createThinkStripper();
             const citStripper = useBrowserSearch ? createCitationStripper() : null;
 
-            return (async function* streamFromGroq() {
+            return (async function* streamFromGroq(): AsyncGenerator<string, void, unknown> {
               let buffer = "";
               let streamedAny = false;
               let fullCollected = "";
               const collectedSources: WebSource[] = [];
               const seenUrls = new Set<string>();
+              let firstByteTimer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+                if (!streamedAny) streamCtrl.abort();
+              }, timeoutMs);
 
               try {
                 while (true) {
@@ -673,7 +851,9 @@ export async function createChatStream({
                       const parsed = JSON.parse(dataStr);
                       const deltaObj = parsed.choices?.[0]?.delta;
                       if (deltaObj?.executed_tools) {
-                        const extracted = extractSourcesFromExecutedTools(deltaObj.executed_tools);
+                        const extracted = rankAndDeduplicateSources(
+                          extractSourcesFromExecutedTools(deltaObj.executed_tools)
+                        );
                         let added = false;
                         for (const s of extracted) {
                           if (!seenUrls.has(s.url)) {
@@ -682,7 +862,7 @@ export async function createChatStream({
                             added = true;
                           }
                         }
-                        if (added) onSources?.(collectedSources.slice(0, 8));
+                        if (added) onSources?.(rankAndDeduplicateSources(collectedSources));
                       }
                       const rawDelta = deltaObj?.content;
                       if (rawDelta) {
@@ -691,7 +871,13 @@ export async function createChatStream({
                           ? citStripper.push(strippedThink)
                           : strippedThink;
                         if (clean) {
-                          if (!streamedAny) onTiming?.({ firstTokenMs: Date.now() - startedAt, model });
+                          if (!streamedAny) {
+                            if (firstByteTimer) {
+                              clearTimeout(firstByteTimer);
+                              firstByteTimer = null;
+                            }
+                            onTiming?.({ firstTokenMs: Date.now() - startedAt, model });
+                          }
                           streamedAny = true;
                           fullCollected += clean;
                           yield clean;
@@ -710,18 +896,46 @@ export async function createChatStream({
                     yield cleanFlush;
                   }
                 }
-              } finally {
+              } catch {} finally {
+                if (firstByteTimer) clearTimeout(firstByteTimer);
                 clearTimeout(totalTimer);
               }
 
-              if (useBrowserSearch && fullCollected.trim()) {
+              if (useBrowserSearch && fullCollected.trim() && collectedSources.length > 0) {
                 setSearchCache(
-                  lastUserQuery,
-                  { answer: fullCollected.trim(), sources: collectedSources.slice(0, 8) },
+                  searchQuery,
+                  { answer: fullCollected.trim(), sources: rankAndDeduplicateSources(collectedSources) },
                   `chat:${resolvedMode}`
                 );
               }
+
               if (!streamedAny) {
+                if (useBrowserSearch) {
+                  const ext = await runSingleWebSearch(searchQuery, undefined, 5500);
+                  if (ext.ok && ext.answer) {
+                    if (ext.sources.length) onSources?.(rankAndDeduplicateSources(ext.sources));
+                    const enrichedPrompt = buildRockGptSystemPrompt({
+                      mode: resolvedMode,
+                      instructions,
+                      userQuery: effectiveSearchQuery,
+                      searchContext: ext.answer,
+                    });
+                    const enrichedStream = await attemptGroq(false, [
+                      { role: "system", content: enrichedPrompt },
+                      ...groqMessages.slice(1),
+                    ]);
+                    if (enrichedStream) {
+                      yield* enrichedStream;
+                      return;
+                    }
+                  }
+                  const plainRetry = await attemptGroq(false);
+                  if (plainRetry) {
+                    yield "*Couldn't search live right now — answering from my knowledge.*\n\n";
+                    yield* plainRetry;
+                    return;
+                  }
+                }
                 yield* fallbackGenerator();
               }
             })();
@@ -741,13 +955,13 @@ export async function createChatStream({
 
     // Fallback when Groq browser_search failed or timed out
     if (searchDecision.useSearch) {
-      const ext = await runSingleWebSearch(lastUserQuery, undefined, 5500);
+      const ext = await runSingleWebSearch(searchQuery, undefined, 5500);
       if (ext.ok && ext.answer) {
-        if (ext.sources.length) onSources?.(ext.sources);
+        if (ext.sources.length) onSources?.(rankAndDeduplicateSources(ext.sources));
         const enrichedPrompt = buildRockGptSystemPrompt({
           mode: resolvedMode,
           instructions,
-          userQuery: lastUserQuery,
+          userQuery: effectiveSearchQuery,
           searchContext: ext.answer,
         });
         const enrichedStream = await attemptGroq(false, [
