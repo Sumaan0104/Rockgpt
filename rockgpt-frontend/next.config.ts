@@ -78,7 +78,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(rock-gpt|features|how-it-works|faq|about|privacy|terms|security)",
+        source: "/(rock-gpt|features|how-it-works|faq|about|suman-mansuri|privacy|terms|security)",
         headers: [
           { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
         ],
@@ -104,6 +104,8 @@ const nextConfig: NextConfig = {
       { source: "/faq/", destination: "/faq/index.html" },
       { source: "/about", destination: "/about/index.html" },
       { source: "/about/", destination: "/about/index.html" },
+      { source: "/suman-mansuri", destination: "/suman-mansuri/index.html" },
+      { source: "/suman-mansuri/", destination: "/suman-mansuri/index.html" },
     ];
   },
 };

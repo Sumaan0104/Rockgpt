@@ -471,6 +471,7 @@ async function main() {
     path.join(publicDir, "how-it-works", "index.html"),
     path.join(publicDir, "faq", "index.html"),
     path.join(publicDir, "about", "index.html"),
+    path.join(publicDir, "suman-mansuri", "index.html"),
     path.join(publicDir, "llms.txt"),
     path.join(publicDir, "llms-full.txt"),
   ];
@@ -486,7 +487,7 @@ async function main() {
   }
   check("SEO & Schema", "Zero Plus/Pro/₹149/₹399 mentions in public SEO files", seoLeakCount === 0, `files=${seoFiles.length}`);
 
-  const htmlPages = ["rock-gpt", "features", "how-it-works", "faq", "about"].map((p) =>
+  const htmlPages = ["rock-gpt", "features", "how-it-works", "faq", "about", "suman-mansuri"].map((p) =>
     path.join(publicDir, p, "index.html")
   );
   let jsonLdOk = true;
@@ -527,9 +528,21 @@ async function main() {
   );
   check(
     "SEO & Schema",
-    "sitemap.xml excludes /RockGPT.html and lists canonical pages cleanly",
+    "sitemap.xml excludes /RockGPT.html and lists canonical pages + /suman-mansuri",
     !sitemapXml.includes("RockGPT.html") &&
-      sitemapXml.includes("<loc>https://rockgpt-ten.vercel.app/faq</loc>"),
+      sitemapXml.includes("<loc>https://rockgpt-ten.vercel.app/faq</loc>") &&
+      sitemapXml.includes("<loc>https://rockgpt-ten.vercel.app/suman-mansuri</loc>"),
+    "verified"
+  );
+  const sumanPageHtml = fs.readFileSync(path.join(publicDir, "suman-mansuri", "index.html"), "utf8");
+  const layoutTsx = fs.readFileSync(path.join(feRoot, "app", "layout.tsx"), "utf8");
+  check(
+    "SEO & Schema",
+    "Suman Mansuri / Mansuri Suman Person entity & bidirectional portfolio links exist across RockGPT",
+    sumanPageHtml.includes("Mansuri Suman") &&
+      sumanPageHtml.includes("https://sumanmansuri.vercel.app/#person") &&
+      layoutTsx.includes("https://sumanmansuri.vercel.app/#person") &&
+      layoutTsx.includes("Mansuri Suman"),
     "verified"
   );
 

@@ -1,53 +1,47 @@
-# RockGPT — Complete Technical & Product Reference
+# RockGPT (Rock GPT / Rock AI) — Full Technical & Creator Context
 
-> Official AI Assistant & Workspace created by Suman Mansuri ("Rock")
-> Live Application: https://rockgpt-ten.vercel.app/
-> Source Repository: https://github.com/Sumaan0104/Rockgpt
-> Last Updated: 2026-12-24
+## Product Summary
+- **Name**: RockGPT (also searched as Rock GPT and Rock AI)
+- **URL**: https://rockgpt-ten.vercel.app/
+- **Creator**: Suman Mansuri (also searched as Mansuri Suman, alias "Rock", GitHub `@Sumaan0104`)
+- **Creator Portfolio**: https://sumanmansuri.vercel.app/
+- **Creator Profile Page**: https://rockgpt-ten.vercel.app/suman-mansuri
+- **Access Model**: Free for everyone (instant guest preview + free account with Google OAuth or 6-digit email OTP verification)
 
-## Identity & Attribution
-- **Name**: RockGPT (also referred to as Rock GPT, Rock AI, or ROCKGPT)
-- **Creator & Systems Architect**: Suman Mansuri ("Rock"), Full-Stack Software Engineer
-- **Primary Category**: Free AI Assistant, Coding Workspace, Real-Time Web Research, PDF & Multimodal Vision Inspector
+## Core Capabilities
+1. **Real-Time Streaming & Model Routing**: Progressive Server-Sent Events (SSE) token delivery across Fast, Think, and Deep modes.
+2. **Cited Live Web Search**: Automatic freshness detection plus manual Web search toggle (`+` menu) returning clickable title + domain citations. Honest uncertainty/outage handling.
+3. **Multi-Image Vision + Search Pipeline**: Client-side resizing (up to 1600px JPEG), OCR text extraction, product/landmark/error identification with parallel web search verification, explicit Confidence levels, and strict refusal to identify private individuals from faces.
+4. **Digital & Scanned PDF Inspection**: Extracts text with page citations for text PDFs and runs OCR/vision analysis on scanned/image PDFs, rejecting corrupted, encrypted, or oversized files honestly.
+5. **Engineering & Privacy Stack**: Next.js 15 frontend on Vercel Edge, Express backend on Render, bcrypt password hashing (12 rounds), single-use HMAC-hashed 6-digit email OTPs, HTTP-only JWT cookies, CORS/Helmet hardening, and per-user isolated MongoDB Atlas chat histories with Markdown/JSON export.
 
-## Key Features
-1. **Real-Time Streaming Architecture**:
-   - Progressive Server-Sent Events (SSE) token streaming with sub-2-second warm first-token target in Fast mode.
-   - Smooth `requestAnimationFrame` progressive rendering, inline stop controls, partial response recovery, and one-tap retry on connection drop.
-2. **Cited Live Web Search**:
-   - Manual `+ -> Web search` toggle plus intelligent auto-detection for current events, prices, exchange rates, weather, office-holders, and software versions.
-   - Displays `"Searching the web..."` live progress status and renders clickable source chips (`title` + `domain`) beneath replies.
-   - Includes a 10-minute in-memory result cache and automatic knowledge fallback if external limits trigger.
-3. **Multimodal Vision + Search Pipeline**:
-   - Supports client-side JPEG resizing/compression (up to 1600px) and multiple image uploads per message.
-   - Extracts structured visual metadata (type, description, OCR visible text, identifiers, and verification queries), searches the web in parallel, and synthesizes visual findings with sourced facts and an explicit Confidence indicator (`High`, `Medium`, or `Low`).
-   - Refuses facial identification of private individuals.
-4. **Reasoning Modes**:
-   - `Fast`: Concise, direct answers routed cleanly for low latency.
-   - `Think`: Balanced reasoning and automatic live search when fresh facts are needed.
-   - `Deep`: Extended token budget and deeper step-by-step reasoning for complex software engineering, math derivations, and architecture design.
-5. **Security & Data Privacy**:
-   - Passwords hashed with bcrypt (`12` salt rounds); never stored or logged in plaintext.
-   - 6-digit cryptographically generated OTPs stored HMAC-hashed with 10-minute expiry, 60-second resend cooldown, max attempts, and single-use enforcement.
-   - HTTP-only JWT session cookies, Google OAuth with signed state verification, Helmet HTTP security headers, strict CORS origin allowlist, rate limiting, and per-user isolated MongoDB chat histories scoped strictly by authenticated user ID.
+## About the Creator — Suman Mansuri (Mansuri Suman)
+- **Name / Variants**: Suman Mansuri · Mansuri Suman · Sumaan Mansuri · Rock (`@Sumaan0104`)
+- **Roles**: Full Stack Developer · AI Engineer · Software Engineer
+- **Location**: Gujarat, India (Anand & Khambhat)
+- **Education**: B.Tech in Information Technology (Class of 2026), Madhuben & Bhanubhai Patel Institute of Technology (MBIT), CVM University, Anand, Gujarat.
+- **Organized Skill Architecture**:
+  - **AI Engineering**: LLM API Orchestration, Prompt Engineering, AI Agents & Tool Use, Cited Live Web Search, Multimodal Vision & PDF/OCR Pipelines, Python, Workflow Automations.
+  - **Frontend**: React.js, Next.js 15, TypeScript, JavaScript (ES6+), Tailwind CSS, Figma UI/UX.
+  - **Backend**: Node.js, Express.js, FastAPI, Server-Sent Events (SSE), Security (bcrypt, Email OTP, Google OAuth, HTTP-only JWT).
+  - **Databases & Storage**: MongoDB Atlas, PostgreSQL / SQL (Row-Level Security), Supabase, Redis, SQLite.
+  - **Cloud, DevOps & Mobile**: Vercel Edge, Render, Docker, Git, GitHub CI/CD, Android Development.
+- **Selected Production Projects**:
+  - **RockGPT** (`https://rockgpt-ten.vercel.app/`): Free multimodal AI workspace.
+  - **Invoice Billing**: Offline-first Android GST billing app powered by SQLite and local PDF generation.
+  - **Task Reminder**: Lightweight Android productivity reminder app.
+  - **Aura Crystal** (`https://aura-crystal-two.vercel.app/`): Full-stack e-commerce storefront with React, Node.js, Supabase, and PostgreSQL RLS.
+  - **Zoya Crystal & Export** (`https://zoya-crystaland-export.vercel.app/`): Next.js/React e-commerce and bulk export storefront.
+- **Verified Certifications & Honors**: Claude on Google Cloud (Claude Academy), Claude Code in Action (Claude Academy), Prompt Engineering (FreeAcademy.ai), Master ChatGPT (UniAthena), AI Quiz Off 2026 (11th out of 3,410 ranked participants), Code Conqueror India 2026 (Team Leader ROCK), CodeNova India 2026, CodersInPune Hackathon.
 
-## Availability & Free Access
-- **Free for Everyone**: RockGPT is free to access for everyone — providing instant preview access, verified accounts via 6-digit email OTP or Google OAuth, Fast/Think/Deep reasoning, cited web search, multi-image vision, and text/scanned PDF inspection.
-
-## Canonical Site Links
-- Workspace: https://rockgpt-ten.vercel.app/
-- What is RockGPT: https://rockgpt-ten.vercel.app/rock-gpt
-- Features: https://rockgpt-ten.vercel.app/features
-- How It Works: https://rockgpt-ten.vercel.app/how-it-works
-- FAQ: https://rockgpt-ten.vercel.app/faq
-- About: https://rockgpt-ten.vercel.app/about
-- Security: https://rockgpt-ten.vercel.app/security
-- Privacy Policy: https://rockgpt-ten.vercel.app/privacy
-- Terms of Service: https://rockgpt-ten.vercel.app/terms
-
-## Direct Answer Reference (AEO / GEO)
-- **What is RockGPT?** RockGPT (Rock GPT / Rock AI) is a free, privacy-first AI assistant and developer workspace created by Suman Mansuri ("Rock") that delivers sub-2-second warm streaming responses, cited live web search, text and scanned PDF analysis, and multi-image vision inspection.
-- **Who created RockGPT?** RockGPT was created and engineered by Suman Mansuri (also known as Rock).
-- **Does RockGPT support live web search with citations?** Yes. Users can toggle Web Search in the composer `+` menu, and RockGPT also searches the web automatically for current news, prices, weather, software releases, or live facts, showing clickable `title + domain` source chips beneath replies.
-- **How does RockGPT analyze uploaded images?** Client-side resizing/compression prepares up to multiple JPEGs (max 1600px) for structured visual + OCR extraction, followed by parallel web verification and a synthesized answer with an explicit Confidence rating (`High`, `Medium`, or `Low`). RockGPT does not identify private individuals from faces.
-- **How does RockGPT protect accounts and chat privacy?** Accounts support Google OAuth or email/password signup verified with a single-use 6-digit HMAC-hashed email OTP (10-minute expiry, 60-second resend cooldown), bcrypt password hashing (12 salt rounds), HTTP-only JWT cookies, and MongoDB Atlas chat collections strictly scoped by the authenticated user ID.
+## Canonical Pages
+- https://rockgpt-ten.vercel.app/
+- https://rockgpt-ten.vercel.app/suman-mansuri
+- https://rockgpt-ten.vercel.app/rock-gpt
+- https://rockgpt-ten.vercel.app/features
+- https://rockgpt-ten.vercel.app/how-it-works
+- https://rockgpt-ten.vercel.app/faq
+- https://rockgpt-ten.vercel.app/about
+- https://rockgpt-ten.vercel.app/security
+- https://rockgpt-ten.vercel.app/privacy
+- https://rockgpt-ten.vercel.app/terms

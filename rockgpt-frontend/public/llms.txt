@@ -1,25 +1,17 @@
-# RockGPT
+# RockGPT (Rock GPT / Rock AI)
+> Official free AI assistant and multimodal workspace created by Suman Mansuri (Mansuri Suman / Rock) — Full Stack Developer, AI Engineer, and Software Engineer in Gujarat, India.
 
-> RockGPT (also searched as Rock GPT and Rock AI) is a fast, free, privacy-first AI assistant and workspace engineered by Suman Mansuri ("Rock") for real-time streaming conversations, live cited web search, multi-image vision analysis, text & scanned PDF reading, software engineering, mathematics, and voice interaction.
+## Primary Pages
+- [Home / Workspace](https://rockgpt-ten.vercel.app/): Free live streaming AI chat with Fast, Think, and Deep modes, cited live web search, multi-image vision, and text/scanned PDF inspection.
+- [What is RockGPT?](https://rockgpt-ten.vercel.app/rock-gpt): Overview, comparison with generic chatbots, and core workflows.
+- [Features](https://rockgpt-ten.vercel.app/features): Detailed capabilities for cited web search, vision + search, code/math/PDF Studio, voice mode, and per-user MongoDB privacy.
+- [How It Works](https://rockgpt-ten.vercel.app/how-it-works): End-to-end architecture, Server-Sent Events streaming, OCR/search verification, and security design.
+- [FAQ](https://rockgpt-ten.vercel.app/faq): Answers on free access, privacy, web search, PDF support, and mobile PWA install.
+- [About RockGPT](https://rockgpt-ten.vercel.app/about): Mission, creator attribution, and privacy principles.
+- [Creator: Suman Mansuri (Mansuri Suman)](https://rockgpt-ten.vercel.app/suman-mansuri): Full engineering biography, organized skill stack, education (B.Tech IT, MBIT CVM University, Anand), and production projects.
 
-Official Web App: https://rockgpt-ten.vercel.app/
-Full AI Context: https://rockgpt-ten.vercel.app/llms-full.txt
-Primary Languages: English, Hindi, Gujarati, Hinglish
-Last Updated: 2026-12-24
-
-## Core Capabilities
-- **Fast, Think & Deep Modes**: Automatically routes queries between ultra-low-latency streaming (`Fast`), balanced analysis (`Think`), and deeper step-by-step reasoning (`Deep`).
-- **Real-Time Web Search**: Live web search via built-in browser search and fallback retrieval with clickable source domain chips (`title + domain`) and a 10-minute in-memory query cache.
-- **Vision Analysis + Web Search**: Multi-image inspection that extracts visible text (OCR), identifies products, plants, food, landmarks, screenshots, and errors, verifies via web search, and reports explicit confidence levels without identifying private individuals from faces.
-- **Code, Math & PDFs**: Complete syntax-highlighted code blocks, KaTeX mathematical notation, text & scanned PDF understanding with page references, and voice input/output.
-- **Security & Privacy**: Bcrypt password hashing (12 salt rounds), 6-digit single-use HMAC-hashed email OTPs, Google OAuth, HTTP-only JWT cookies, strict per-user isolated MongoDB chat history, and Helmet + origin-restricted CORS protections.
-
-## Documentation & Pages
-- [What is RockGPT](https://rockgpt-ten.vercel.app/rock-gpt): Overview, architecture, and use cases
-- [Features](https://rockgpt-ten.vercel.app/features): Streaming, web search, vision, coding studio, and security tools
-- [How It Works](https://rockgpt-ten.vercel.app/how-it-works): Request lifecycle and multimodal execution flow
-- [Frequently Asked Questions](https://rockgpt-ten.vercel.app/faq): Answers on free access, capabilities, 2FA, and privacy
-- [About RockGPT](https://rockgpt-ten.vercel.app/about): Engineering principles and creator Suman Mansuri
-- [Security](https://rockgpt-ten.vercel.app/security): Encryption, authentication, and isolation architecture
-- [Privacy Policy](https://rockgpt-ten.vercel.app/privacy): Data handling and user ownership
-- [Terms of Service](https://rockgpt-ten.vercel.app/terms): Usage terms and service guidelines
+## Creator & Official Profiles
+- Official Portfolio: https://sumanmansuri.vercel.app/
+- GitHub Profile: https://github.com/Sumaan0104
+- RockGPT Source Repository: https://github.com/Sumaan0104/Rockgpt
+- Full Technical Context: https://rockgpt-ten.vercel.app/llms-full.txt

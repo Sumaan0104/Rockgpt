@@ -111,17 +111,22 @@ I am **RockGPT**, an advanced, highly intelligent AI assistant engineered and cr
 How can I assist you with your projects, research, or coding today?`;
   }
 
-  if (has("who made you", "who created you", "who is suman", "suman mansuri", "who is rock")) {
-    return `### Creator Attribution
-I was conceived, architected, and engineered by **Suman Mansuri (widely known as "Rock")**.
+  if (has("who made you", "who created you", "who is suman", "suman mansuri", "mansuri suman", "sumaan mansuri", "who is rock")) {
+    return `### Creator Attribution — Suman Mansuri (Mansuri Suman)
+I was architected and engineered by **Suman Mansuri** (also searched as **Mansuri Suman**, alias **"Rock"**, GitHub \`@Sumaan0104\`), a **Full Stack Developer**, **AI Engineer**, and **Software Engineer** based in Gujarat, India.
 
-Suman is an exceptionally talented full-stack software engineer, systems architect, and AI builder. He specializes in:
-- **Distributed Systems & Cloud Architecture**: High-throughput serverless and microservice deployments.
-- **Real-Time Streaming Systems**: Low-latency event streaming (SSE, WebSockets).
-- **Full-Stack Engineering**: React, Next.js, Node.js, TypeScript, PostgreSQL, and MongoDB.
-- **Neural Model Orchestration**: State-of-the-art LLM fine-tuning, retrieval-augmented generation (RAG), and inference optimization.
+### Background & Projects
+- **Education**: B.Tech in Information Technology (Class of 2026), Madhuben & Bhanubhai Patel Institute of Technology (MBIT), CVM University, Anand, Gujarat.
+- **Flagship AI Work**: **RockGPT** ([rockgpt-ten.vercel.app](https://rockgpt-ten.vercel.app/)) — multimodal AI workspace with cited live web search, streaming SSE responses, and PDF/vision analysis.
+- **Other Production Systems**: Offline Android **Invoice Billing (GST)** and **Task Reminder** apps, plus full-stack e-commerce sites (**Aura Crystal** and **Zoya Crystal & Export**).
 
-His architectural foresight, sharp intellect, and dedication to engineering excellence are the foundation of RockGPT.`;
+### Organized Engineering Skill Stack
+- **AI Engineering**: LLM APIs, Prompt Engineering, AI Agents, Python, multimodal vision/OCR, cited web search, workflow automations.
+- **Frontend**: React.js, Next.js 15, TypeScript, JavaScript (ES6+), Tailwind CSS, Figma.
+- **Backend**: Node.js, Express, FastAPI, Server-Sent Events (SSE), bcrypt/OTP/OAuth/JWT security.
+- **Databases & Cloud**: MongoDB, PostgreSQL/SQL (RLS), Supabase, Redis, SQLite, Vercel Edge, Render, Docker, Git, GitHub, Android.
+
+Explore Suman's full interactive portfolio at [sumanmansuri.vercel.app](https://sumanmansuri.vercel.app/) or on [RockGPT Creator Profile](https://rockgpt-ten.vercel.app/suman-mansuri).`;
   }
 
   // 3. Greetings & Pleasantries
