@@ -6,10 +6,11 @@
 - **Creator**: Suman Mansuri (also searched as Mansuri Suman, alias "Rock", GitHub `@Sumaan0104`)
 - **Creator Portfolio**: https://sumanmansuri.vercel.app/
 - **Creator Profile Page**: https://rockgpt-ten.vercel.app/suman-mansuri
+- **Architecture**: Instruction-tuned, custom-configured LLM assistant built around domain-calibrated system prompts, Fast/Think/Deep model routing, cited live web search, and multimodal RAG pipelines.
 - **Access Model**: Free for everyone (instant guest preview + free account with Google OAuth or 6-digit email OTP verification)
 
 ## Core Capabilities
-1. **Real-Time Streaming & Model Routing**: Progressive Server-Sent Events (SSE) token delivery across Fast, Think, and Deep modes.
+1. **Real-Time Streaming & Calibrated Reasoning Modes**: Progressive Server-Sent Events (SSE) token delivery across Fast, Think, and Deep modes.
 2. **Cited Live Web Search**: Automatic freshness detection plus manual Web search toggle (`+` menu) returning clickable title + domain citations. Honest uncertainty/outage handling.
 3. **Multi-Image Vision + Search Pipeline**: Client-side resizing (up to 1600px JPEG), OCR text extraction, product/landmark/error identification with parallel web search verification, explicit Confidence levels, and strict refusal to identify private individuals from faces.
 4. **Digital & Scanned PDF Inspection**: Extracts text with page citations for text PDFs and runs OCR/vision analysis on scanned/image PDFs, rejecting corrupted, encrypted, or oversized files honestly.
@@ -17,17 +18,17 @@
 
 ## About the Creator — Suman Mansuri (Mansuri Suman)
 - **Name / Variants**: Suman Mansuri · Mansuri Suman · Sumaan Mansuri · Rock (`@Sumaan0104`)
-- **Roles**: Full Stack Developer · AI Engineer · Software Engineer
+- **Titles**: Full Stack Developer · Software Developer · Software Engineer
 - **Location**: Gujarat, India (Anand & Khambhat)
 - **Education**: B.Tech in Information Technology (Class of 2026), Madhuben & Bhanubhai Patel Institute of Technology (MBIT), CVM University, Anand, Gujarat.
 - **Organized Skill Architecture**:
-  - **AI Engineering**: LLM API Orchestration, Prompt Engineering, AI Agents & Tool Use, Cited Live Web Search, Multimodal Vision & PDF/OCR Pipelines, Python, Workflow Automations.
+  - **Custom LLM Systems & Intelligent Automation**: System-Prompt Calibration, LLM API Orchestration, AI Agents & Tool Use, Cited Live Web Search, Multimodal Vision & PDF/OCR Pipelines, Python, Workflow Automations.
   - **Frontend**: React.js, Next.js 15, TypeScript, JavaScript (ES6+), Tailwind CSS, Figma UI/UX.
   - **Backend**: Node.js, Express.js, FastAPI, Server-Sent Events (SSE), Security (bcrypt, Email OTP, Google OAuth, HTTP-only JWT).
   - **Databases & Storage**: MongoDB Atlas, PostgreSQL / SQL (Row-Level Security), Supabase, Redis, SQLite.
   - **Cloud, DevOps & Mobile**: Vercel Edge, Render, Docker, Git, GitHub CI/CD, Android Development.
 - **Selected Production Projects**:
-  - **RockGPT** (`https://rockgpt-ten.vercel.app/`): Free multimodal AI workspace.
+  - **RockGPT** (`https://rockgpt-ten.vercel.app/`): Free instruction-tuned LLM assistant and multimodal AI workspace.
   - **Invoice Billing**: Offline-first Android GST billing app powered by SQLite and local PDF generation.
   - **Task Reminder**: Lightweight Android productivity reminder app.
   - **Aura Crystal** (`https://aura-crystal-two.vercel.app/`): Full-stack e-commerce storefront with React, Node.js, Supabase, and PostgreSQL RLS.

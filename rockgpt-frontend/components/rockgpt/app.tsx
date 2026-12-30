@@ -3560,16 +3560,16 @@ export function RockGPTApp() {
             </div>
           </footer>
           <nav className="sr-only" aria-label="RockGPT Site Directory">
-            <h1>RockGPT (Rock GPT / Rock AI) – Free AI Assistant Engineered by Suman Mansuri (Mansuri Suman)</h1>
+            <h1>RockGPT (Rock GPT / Rock AI) – Instruction-Tuned Free LLM Assistant by Suman Mansuri (Mansuri Suman)</h1>
             <p id="aeo-summary" className="aeo-answer">
-              RockGPT (also searched as Rock GPT and Rock AI) is a free AI assistant and workspace engineered by Suman Mansuri (Mansuri Suman / Rock), a Full Stack Developer, AI Engineer, and Software Engineer in Gujarat, India. Features include cited live web search, Fast/Think/Deep modes, multi-image vision, text or scanned PDF inspection, and isolated MongoDB chat history.
+              RockGPT (also searched as Rock GPT and Rock AI) is a free, instruction-tuned LLM assistant and production AI workspace built by Suman Mansuri (Mansuri Suman / Rock) — a Full Stack Developer, Software Developer, and Software Engineer in Gujarat, India. Features include cited live web search, calibrated Fast/Think/Deep reasoning modes, multi-image vision, text or scanned PDF inspection, and isolated MongoDB chat history.
             </p>
             <a href="/rock-gpt">What is RockGPT</a>
             <a href="/features">RockGPT Features</a>
             <a href="/how-it-works">How RockGPT Works</a>
             <a href="/faq">RockGPT FAQ</a>
             <a href="/about">About RockGPT</a>
-            <a href="/suman-mansuri">Suman Mansuri (Mansuri Suman) – Full Stack Developer &amp; AI Engineer</a>
+            <a href="/suman-mansuri">Suman Mansuri (Mansuri Suman) – Full Stack Developer &amp; Software Engineer</a>
             <a href="https://sumanmansuri.vercel.app/" rel="noopener noreferrer">Suman Mansuri Official Portfolio</a>
             <a href="/privacy">Privacy Policy</a>
             <a href="/terms">Terms of Service</a>

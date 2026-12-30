@@ -160,7 +160,7 @@
     "category": "identity",
     "prompt": "Who is Suman Mansuri (also known as Mansuri Suman)? List his main skills and portfolio link.",
     "expectSearch": false,
-    "mustMatchRegex": "(Full Stack Developer|AI Engineer|sumanmansuri\\.vercel\\.app|Next\\.js|MongoDB)",
+    "mustMatchRegex": "(Full Stack Developer|Software Developer|Software Engineer|sumanmansuri\\.vercel\\.app|Next\\.js|MongoDB)",
     "lang": "en"
   },
   {

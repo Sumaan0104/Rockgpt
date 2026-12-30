@@ -1,14 +1,14 @@
 # RockGPT (Rock GPT / Rock AI)
-> Official free AI assistant and multimodal workspace created by Suman Mansuri (Mansuri Suman / Rock) — Full Stack Developer, AI Engineer, and Software Engineer in Gujarat, India.
+> Official free, instruction-tuned LLM assistant and multimodal AI workspace engineered by Suman Mansuri (Mansuri Suman / Rock) — Full Stack Developer, Software Developer, and Software Engineer in Gujarat, India.
 
 ## Primary Pages
-- [Home / Workspace](https://rockgpt-ten.vercel.app/): Free live streaming AI chat with Fast, Think, and Deep modes, cited live web search, multi-image vision, and text/scanned PDF inspection.
-- [What is RockGPT?](https://rockgpt-ten.vercel.app/rock-gpt): Overview, comparison with generic chatbots, and core workflows.
+- [Home / Workspace](https://rockgpt-ten.vercel.app/): Free live streaming LLM chat calibrated across Fast, Think, and Deep modes, cited live web search, multi-image vision, and text/scanned PDF inspection.
+- [What is RockGPT?](https://rockgpt-ten.vercel.app/rock-gpt): Overview, instruction-tuned architecture, comparison with generic chatbots, and core workflows.
 - [Features](https://rockgpt-ten.vercel.app/features): Detailed capabilities for cited web search, vision + search, code/math/PDF Studio, voice mode, and per-user MongoDB privacy.
 - [How It Works](https://rockgpt-ten.vercel.app/how-it-works): End-to-end architecture, Server-Sent Events streaming, OCR/search verification, and security design.
 - [FAQ](https://rockgpt-ten.vercel.app/faq): Answers on free access, privacy, web search, PDF support, and mobile PWA install.
 - [About RockGPT](https://rockgpt-ten.vercel.app/about): Mission, creator attribution, and privacy principles.
-- [Creator: Suman Mansuri (Mansuri Suman)](https://rockgpt-ten.vercel.app/suman-mansuri): Full engineering biography, organized skill stack, education (B.Tech IT, MBIT CVM University, Anand), and production projects.
+- [Creator: Suman Mansuri (Mansuri Suman)](https://rockgpt-ten.vercel.app/suman-mansuri): Full engineering biography, organized software skill stack, education (B.Tech IT, MBIT CVM University, Anand), and production projects.
 
 ## Creator & Official Profiles
 - Official Portfolio: https://sumanmansuri.vercel.app/

@@ -536,6 +536,9 @@ async function main() {
   );
   const sumanPageHtml = fs.readFileSync(path.join(publicDir, "suman-mansuri", "index.html"), "utf8");
   const layoutTsx = fs.readFileSync(path.join(feRoot, "app", "layout.tsx"), "utf8");
+  const noAiEngineerOrAspiring = [layoutTsx, sumanPageHtml, ...seoFiles.map((f) => fs.readFileSync(f, "utf8"))].every(
+    (txt) => !/\bAI Engineer(?:ing)?\b|\baspiring\b/i.test(txt)
+  );
   check(
     "SEO & Schema",
     "Suman Mansuri / Mansuri Suman Person entity & bidirectional portfolio links exist across RockGPT",
@@ -543,6 +546,14 @@ async function main() {
       sumanPageHtml.includes("https://sumanmansuri.vercel.app/#person") &&
       layoutTsx.includes("https://sumanmansuri.vercel.app/#person") &&
       layoutTsx.includes("Mansuri Suman"),
+    "verified"
+  );
+  check(
+    "SEO & Schema",
+    "Public SEO & Creator files use Full Stack Developer / Software Developer / Software Engineer (zero 'AI Engineer' or 'aspiring')",
+    noAiEngineerOrAspiring &&
+      sumanPageHtml.includes("Software Developer") &&
+      layoutTsx.includes("Software Developer"),
     "verified"
   );
 

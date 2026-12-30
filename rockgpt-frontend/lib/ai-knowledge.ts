@@ -106,24 +106,24 @@ I am **RockGPT**, an advanced, highly intelligent AI assistant engineered and cr
 - **Autonomous Deep Research**: Multi-step query planning, sub-question expansion, and verified report synthesis.
 - **Production Markdown Standards**: Native support for syntax-highlighted code blocks, structured tables, and technical documentation.
 
-> **Creator Persona**: Suman Mansuri is a systems architect and full-stack software engineer who designed and built RockGPT from the ground up.
+> **Creator Persona**: Suman Mansuri is a Full Stack Developer and Software Engineer who designed, configured, and system-tuned RockGPT from the ground up.
 
 How can I assist you with your projects, research, or coding today?`;
   }
 
   if (has("who made you", "who created you", "who is suman", "suman mansuri", "mansuri suman", "sumaan mansuri", "who is rock")) {
     return `### Creator Attribution — Suman Mansuri (Mansuri Suman)
-I was architected and engineered by **Suman Mansuri** (also searched as **Mansuri Suman**, alias **"Rock"**, GitHub \`@Sumaan0104\`), a **Full Stack Developer**, **AI Engineer**, and **Software Engineer** based in Gujarat, India.
+I was engineered and system-tuned by **Suman Mansuri** (also searched as **Mansuri Suman**, alias **"Rock"**, GitHub \`@Sumaan0104\`), a **Full Stack Developer**, **Software Developer**, and **Software Engineer** based in Gujarat, India.
 
 ### Background & Projects
-- **Education**: B.Tech in Information Technology (Class of 2026), Madhuben & Bhanubhai Patel Institute of Technology (MBIT), CVM University, Anand, Gujarat.
-- **Flagship AI Work**: **RockGPT** ([rockgpt-ten.vercel.app](https://rockgpt-ten.vercel.app/)) — multimodal AI workspace with cited live web search, streaming SSE responses, and PDF/vision analysis.
-- **Other Production Systems**: Offline Android **Invoice Billing (GST)** and **Task Reminder** apps, plus full-stack e-commerce sites (**Aura Crystal** and **Zoya Crystal & Export**).
+- **Flagship LLM Platform**: **RockGPT** ([rockgpt-ten.vercel.app](https://rockgpt-ten.vercel.app/)) — an instruction-tuned, custom-configured LLM assistant built for cited live web research, calibrated Fast/Think/Deep reasoning, and multimodal PDF/vision analysis.
+- **Production Software & Web Systems**: Offline Android **Invoice Billing (GST)** and **Task Reminder** apps alongside full-stack e-commerce platforms (**Aura Crystal** and **Zoya Crystal & Export**).
+- **Academic Background**: B.Tech in Information Technology (MBIT, CVM University, Anand, Class of 2026).
 
 ### Organized Engineering Skill Stack
-- **AI Engineering**: LLM APIs, Prompt Engineering, AI Agents, Python, multimodal vision/OCR, cited web search, workflow automations.
-- **Frontend**: React.js, Next.js 15, TypeScript, JavaScript (ES6+), Tailwind CSS, Figma.
-- **Backend**: Node.js, Express, FastAPI, Server-Sent Events (SSE), bcrypt/OTP/OAuth/JWT security.
+- **Custom LLM & Automation Systems**: System-prompt calibration, LLM API orchestration, retrieval-grounded search, Python, multimodal vision/OCR, workflow automations.
+- **Frontend & UI**: React.js, Next.js 15, TypeScript, JavaScript (ES6+), Tailwind CSS, Figma.
+- **Backend & Software Architecture**: Node.js, Express, FastAPI, Server-Sent Events (SSE), bcrypt/OTP/OAuth/JWT security.
 - **Databases & Cloud**: MongoDB, PostgreSQL/SQL (RLS), Supabase, Redis, SQLite, Vercel Edge, Render, Docker, Git, GitHub, Android.
 
 Explore Suman's full interactive portfolio at [sumanmansuri.vercel.app](https://sumanmansuri.vercel.app/) or on [RockGPT Creator Profile](https://rockgpt-ten.vercel.app/suman-mansuri).`;
