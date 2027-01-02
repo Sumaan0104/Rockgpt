@@ -1,7 +1,6 @@
 import type { LanguageModelV3GenerateResult } from "@ai-sdk/provider";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
-import { getResponseChunksByPrompt } from "@/tests/prompts/utils";
 
 const mockUsage = {
   inputTokens: { cacheRead: 0, cacheWrite: 0, noCache: 10, total: 10 },
@@ -9,6 +8,29 @@ const mockUsage = {
 };
 
 const mockFinishReason = { raw: undefined, unified: "stop" as const };
+
+function getResponseChunksByPrompt(
+  _prompt: unknown,
+  includeReasoning = false
+) {
+  return [
+    ...(includeReasoning
+      ? [
+          { id: "r1", type: "reasoning-start" as const },
+          { delta: "Thinking...", id: "r1", type: "reasoning-delta" as const },
+          { id: "r1", type: "reasoning-end" as const },
+        ]
+      : []),
+    { id: "1", type: "text-start" as const },
+    { delta: "Hello, world!", id: "1", type: "text-delta" as const },
+    { id: "1", type: "text-end" as const },
+    {
+      finishReason: mockFinishReason,
+      type: "finish" as const,
+      usage: mockUsage,
+    },
+  ];
+}
 
 const mockGenerateResult: LanguageModelV3GenerateResult = {
   content: [{ text: "Hello, world!", type: "text" }],

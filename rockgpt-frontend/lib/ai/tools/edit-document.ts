@@ -20,7 +20,7 @@ export const editDocument = ({ session, dataStream }: EditDocumentProps) =>
         return { error: "Document not found" };
       }
 
-      if (document.userId !== session.user?.id) {
+      if (document.user_id !== session.user?.id) {
         return { error: "Forbidden" };
       }
 
@@ -36,12 +36,15 @@ export const editDocument = ({ session, dataStream }: EditDocumentProps) =>
         ? document.content.replaceAll(old_string, new_string)
         : document.content.replace(old_string, new_string);
 
+      const docKind =
+        (document as { kind?: "text" | "code" | "sheet" }).kind ?? "text";
+
       await saveDocument({
         content: updated,
         id: document.id,
-        kind: document.kind,
+        kind: docKind,
         title: document.title,
-        userId: document.userId,
+        userId: document.user_id,
       });
 
       dataStream.write({
@@ -50,13 +53,13 @@ export const editDocument = ({ session, dataStream }: EditDocumentProps) =>
         type: "data-clear",
       });
 
-      if (document.kind === "code") {
+      if (docKind === "code") {
         dataStream.write({
           data: updated,
           transient: true,
           type: "data-codeDelta",
         });
-      } else if (document.kind === "sheet") {
+      } else if (docKind === "sheet") {
         dataStream.write({
           data: updated,
           transient: true,
@@ -74,11 +77,11 @@ export const editDocument = ({ session, dataStream }: EditDocumentProps) =>
 
       return {
         content:
-          document.kind === "code"
+          docKind === "code"
             ? "The script has been edited successfully."
             : "The document has been edited successfully.",
         id,
-        kind: document.kind,
+        kind: docKind,
         title: document.title,
       };
     },

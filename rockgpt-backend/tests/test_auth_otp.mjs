@@ -307,27 +307,25 @@ async function runAuthOtpTests() {
   assert(protectedRes.status === 403, "Protected route rejects 2FA temp-token with HTTP 403 Forbidden (SEC-02)");
   assert(protectedRes.body?.require2FA === true, "Response indicates 2FA is required");
 
-  // ─── TEST 11: ADMIN KEY REJECTED WITH WRONG SECRET (SEC-03) ───
-  console.log("\n--- 11. Admin Key Rejection (SEC-03) ---");
+  // ─── TEST 11: LEGACY /api/admin RETIRED & STEALTH ADMIN GATE (SEC-03) ───
+  console.log("\n--- 11. Legacy Admin Route Retirement & Stealth Gate (SEC-03) ---");
   const badAdminRes = await request("/api/admin/send-daily-digest", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-admin-key": "rockgpt-secret-2026", // old leaked secret MUST be rejected!
+      "x-admin-key": "rockgpt-secret-2026",
     },
     body: JSON.stringify({ users: [] }),
   });
-  assert(badAdminRes.status === 403, "Old leaked secret 'rockgpt-secret-2026' is rejected with HTTP 403");
+  assert(badAdminRes.status === 404, "Retired legacy /api/admin route returns HTTP 404");
 
-  const validAdminRes = await request("/api/admin/send-daily-digest", {
-    method: "POST",
+  const validAdminRes = await request("/suman-admin/api/overview", {
+    method: "GET",
     headers: {
-      "Content-Type": "application/json",
       "x-admin-key": process.env.ADMIN_SECRET,
     },
-    body: JSON.stringify({ dryRun: true, users: [] }),
   });
-  assert(validAdminRes.status === 200, "Valid 32+ char ADMIN_SECRET accepted with HTTP 200");
+  assert(validAdminRes.status === 404, "Header-only probe on /suman-admin/api/overview returns HTTP 404");
 
   // ─── TEST 12: CORS REJECTED ORIGIN (SEC-04) ───
   console.log("\n--- 12. Strict CORS Rejection (SEC-04) ---");

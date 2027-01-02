@@ -590,6 +590,12 @@ export function RockGPTApp() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearchInput, setShowSearchInput] = useState(false);
+  const [appMeta, setAppMeta] = useState<{
+    maintenanceMode?: boolean;
+    maintenanceMessage?: string;
+    announcements?: Array<{ id: string; title: string; message: string; severity: string; dismissible?: boolean }>;
+  } | null>(null);
+  const [dismissedAnnouncements, setDismissedAnnouncements] = useState<Record<string, boolean>>({});
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
 
@@ -1157,8 +1163,14 @@ export function RockGPTApp() {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
     }
-    // Background Render warm-up ping on page load to eliminate cold-start delay
+    // Background Render warm-up ping & runtime announcements fetch
     fetch("/api/health?warm=1").catch(() => {});
+    fetch("/api/app-meta")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => {
+        if (meta) setAppMeta(meta);
+      })
+      .catch(() => {});
     fetchSession();
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
@@ -3011,6 +3023,64 @@ export function RockGPTApp() {
               <span>New chat</span>
             </button>
           </header>
+
+          {/* Runtime Maintenance & Scheduled Announcements Banner */}
+          {appMeta?.maintenanceMode && (
+            <div
+              role="status"
+              style={{
+                padding: "9px 16px",
+                fontSize: "13px",
+                background: "rgba(245, 158, 11, 0.14)",
+                color: "var(--text)",
+                borderBottom: "1px solid var(--line)",
+                textAlign: "center",
+              }}
+            >
+              {appMeta.maintenanceMessage || "RockGPT is currently in maintenance mode."}
+            </div>
+          )}
+          {(appMeta?.announcements || [])
+            .filter((a) => !dismissedAnnouncements[a.id])
+            .slice(0, 1)
+            .map((a) => (
+              <div
+                key={a.id}
+                role="status"
+                style={{
+                  padding: "8px 16px",
+                  fontSize: "12.5px",
+                  background:
+                    a.severity === "critical"
+                      ? "rgba(239, 68, 68, 0.14)"
+                      : a.severity === "warning"
+                      ? "rgba(245, 158, 11, 0.12)"
+                      : "var(--panel)",
+                  color: "var(--text)",
+                  borderBottom: "1px solid var(--line)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                }}
+              >
+                <span>
+                  <strong>{a.title}:</strong> {a.message}
+                </span>
+                {a.dismissible !== false && (
+                  <button
+                    type="button"
+                    aria-label="Dismiss announcement"
+                    onClick={() =>
+                      setDismissedAnnouncements((prev) => ({ ...prev, [a.id]: true }))
+                    }
+                    style={{ fontSize: "13px", opacity: 0.75, padding: "2px 6px" }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
 
           {/* Empty State: Centred Knot Logo + Heading */}
           {isFeedEmpty && (

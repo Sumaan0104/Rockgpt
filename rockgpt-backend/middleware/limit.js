@@ -2,6 +2,7 @@ import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import Usage from "../models/Usage.js";
 import { isServiceKeyValid } from "./auth.js";
+import { getRuntimeConfig } from "../admin/runtimeConfig.js";
 
 /**
  * Extracts verified end-user IP. Only trusts `x-forwarded-client-ip` when request
@@ -21,10 +22,17 @@ export function getClientIpFromReq(req) {
   return String(req.ip || "unknown").replace(/^::ffff:/i, "");
 }
 
-// Global DDoS / burst limiter across all API routes (200 requests per 1 minute window)
+// Global DDoS / burst limiter across all API routes (configurable live in Admin Settings)
 export const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 200,
+  limit: async () => {
+    try {
+      const cfg = await getRuntimeConfig();
+      return Math.max(10, Number(cfg.globalRateLimitPerMin) || 200);
+    } catch {
+      return 200;
+    }
+  },
   keyGenerator: (req) => getClientIpFromReq(req),
   validate: { keyGeneratorIpFallback: false },
   message: { error: "Too many requests from this IP. Please slow down." },
@@ -83,16 +91,34 @@ export async function dailyUsageLimit(req, res, next) {
     }
 
     const user = req.user;
+    if (user?.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended.",
+        suspended: true,
+      });
+    }
     const isPaid = user && (user.plan === "plus" || user.plan === "pro");
 
-    // Paid members have unlimited usage
-    if (isPaid) return next();
+    // Paid members have unlimited usage unless explicit per-user override is configured
+    if (isPaid && (user.dailyLimitOverride === null || user.dailyLimitOverride === undefined)) {
+      return next();
+    }
+
+    const cfg = await getRuntimeConfig().catch(() => ({
+      userDailyLimit: 500,
+      guestDailyLimit: 100,
+    }));
 
     // SEC-05: Strict IP rate-limiting for guests via Express trusted proxy
     const clientKey = user ? `user_${user._id}` : `ip_${req.ip || "unknown"}`;
     const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
     const cacheKey = `${clientKey}:${today}`;
-    const maxAllowed = user ? 500 : 100; // Generous 500 messages for registered free users, 100 for guests
+    const maxAllowed =
+      user && typeof user.dailyLimitOverride === "number"
+        ? user.dailyLimitOverride
+        : user
+        ? cfg.userDailyLimit ?? 500
+        : cfg.guestDailyLimit ?? 100;
 
     const cached = usageCache.get(cacheKey);
     if (cached && cached.count >= maxAllowed) {

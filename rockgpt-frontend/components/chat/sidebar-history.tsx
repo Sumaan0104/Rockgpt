@@ -51,7 +51,9 @@ const groupChatsByDate = (chats: Chat[]): GroupedChats => {
 
   return chats.reduce(
     (groups, chat) => {
-      const chatDate = new Date(chat.createdAt);
+      const chatDate = new Date(
+        (chat as { createdAt?: Date }).createdAt ?? chat.created_at
+      );
 
       if (isToday(chatDate)) {
         groups.today.push(chat);

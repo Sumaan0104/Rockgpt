@@ -65,6 +65,30 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isSuspended: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    suspendedReason: {
+      type: String,
+      default: "",
+      maxlength: 300,
+    },
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
+    dailyLimitOverride: {
+      type: Number,
+      default: null,
+      min: 0,
+      max: 100000,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     settings: {
       instructions: {
         type: String,

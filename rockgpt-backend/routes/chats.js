@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import Chat from "../models/Chat.js";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
+import RequestMetric from "../models/RequestMetric.js";
+import { estimateCostUsd } from "../admin/config.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -532,7 +534,18 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
   try {
     const userId = req.user._id;
     const chatId = req.params.id;
-    const { role = "user", content = "", image, attachments, sources, status } = req.body;
+    const {
+      role = "user",
+      content = "",
+      image,
+      attachments,
+      sources,
+      status,
+      model = "",
+      tokensIn = 0,
+      tokensOut = 0,
+      latencyMs = 0,
+    } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(chatId)) {
       return res.status(404).json({ error: "Chat not found." });
@@ -578,17 +591,46 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
       atts = [{ name: "Image", type: "image/png", url: image }];
     }
 
+    const normalizedRole = role === "assistant" || role === "bot" ? "assistant" : "user";
+    const normalizedContent = typeof content === "string" ? content : (content ? JSON.stringify(content) : "");
+    const safeStatus = ["complete", "stopped", "error"].includes(status) ? status : "complete";
+    const numTokIn = Math.max(0, Number(tokensIn) || 0);
+    const numTokOut = Math.max(0, Number(tokensOut) || 0);
+    const safeModel = String(model || "").slice(0, 120);
+    const estCost = normalizedRole === "assistant" ? estimateCostUsd(safeModel, numTokIn, numTokOut) : 0;
+
     const msgDoc = await Message.create({
       chatId: objectChatId,
       conversationId: objectChatId,
       userId: userObjectId,
-      role: role === "assistant" || role === "bot" ? "assistant" : "user",
-      content: typeof content === "string" ? content : (content ? JSON.stringify(content) : ""),
+      role: normalizedRole,
+      content: normalizedContent,
       attachments: atts,
       sources: Array.isArray(sources) ? sources.slice(0, 10) : [],
-      status: ["complete", "stopped", "error"].includes(status) ? status : "complete",
+      status: safeStatus,
+      model: safeModel,
+      tokensIn: numTokIn,
+      tokensOut: numTokOut,
+      estimatedCostUsd: estCost,
       createdAt: now,
     });
+
+    if (normalizedRole === "assistant" && (numTokIn > 0 || numTokOut > 0)) {
+      const provider = safeModel.includes("gemini") ? "gemini" : "groq";
+      RequestMetric.create({
+        userId: String(userId),
+        chatId: String(objectChatId),
+        provider,
+        model: safeModel || "openai/gpt-oss-20b",
+        mode: "fast",
+        tokensIn: numTokIn,
+        tokensOut: numTokOut,
+        estimatedCostUsd: estCost,
+        latencyMs: Math.max(0, Number(latencyMs) || 0),
+        status: safeStatus === "complete" ? "ok" : safeStatus === "stopped" ? "stopped" : "error",
+        createdAt: now,
+      }).catch(() => {});
+    }
 
     res.status(201).json({
       id: msgDoc._id.toString(),
@@ -604,6 +646,27 @@ router.post("/:id/messages", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("Save message error:", err.message);
     res.status(500).json({ error: "Failed to save message." });
+  }
+});
+
+// 11. POST /api/chats/:id/report — flag conversation for admin safety review
+router.post("/:id/report", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const chatId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(chatId)) {
+      return res.status(404).json({ error: "Chat not found." });
+    }
+    const reason = String(req.body?.reason || "User reported conversation").trim().slice(0, 500);
+    const updated = await Chat.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(chatId), userId: { $in: getUserIdValues(userId) }, deletedAt: null },
+      { $set: { reported: true, reportReason: reason, reportedAt: new Date() } },
+      { returnDocument: "after" }
+    );
+    if (!updated) return res.status(404).json({ error: "Chat not found." });
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: "Failed to report chat." });
   }
 });
 

@@ -28,7 +28,7 @@ export const updateDocument = ({
         };
       }
 
-      if (document.userId !== session.user?.id) {
+      if (document.user_id !== session.user?.id) {
         return { error: "Forbidden" };
       }
 
@@ -38,13 +38,16 @@ export const updateDocument = ({
         type: "data-clear",
       });
 
+      const docKind =
+        (document as { kind?: "text" | "code" | "sheet" }).kind ?? "text";
+
       const documentHandler = documentHandlersByArtifactKind.find(
         (documentHandlerByArtifactKind) =>
-          documentHandlerByArtifactKind.kind === document.kind
+          documentHandlerByArtifactKind.kind === docKind
       );
 
       if (!documentHandler) {
-        throw new Error(`No document handler found for kind: ${document.kind}`);
+        throw new Error(`No document handler found for kind: ${docKind}`);
       }
 
       await documentHandler.onUpdateDocument({
@@ -59,11 +62,11 @@ export const updateDocument = ({
 
       return {
         content:
-          document.kind === "code"
+          docKind === "code"
             ? "The script has been updated successfully."
             : "The document has been updated successfully.",
         id,
-        kind: document.kind,
+        kind: docKind,
         title: document.title,
       };
     },

@@ -11,7 +11,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || "test-jwt-secret-key-rockgpt-
 process.env.ADMIN_SECRET = process.env.ADMIN_SECRET || "2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f";
 
 const { default: app } = await import("../server.js");
-const { getPromptOfTheDay, buildDailyDigestHtml, DAILY_PROMPTS } = await import("../routes/admin.js");
+const { getPromptOfTheDay, buildDailyDigestHtml, DAILY_PROMPTS } = await import("../services/digestService.js");
 
 let server;
 let serverUrl;
@@ -91,92 +91,17 @@ async function runTests() {
     assert(html.includes("Use connection pooling for Redis."), "HTML contains custom pro tip");
     assert(html.includes("https://rockgpt-ten.vercel.app"), "HTML contains proper CTA link");
 
-    // 2. Security: Unauthorized without key
-    console.log("\n[2] Security: Reject requests lacking valid admin credentials");
+    // 2. Security: Legacy /api/admin routes are retired & stealth /suman-admin returns 404
+    console.log("\n[2] Security: Retired /api/admin & stealth /suman-admin return 404");
     const unauthRes = await request("/api/admin/send-daily-digest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ users: [{ email: "test@example.com" }] }),
     });
-    assert(unauthRes.status === 403, "Missing admin key returns HTTP 403 Forbidden");
-    assert(unauthRes.body?.error === "Unauthorized", "Returns error: 'Unauthorized'");
+    assert(unauthRes.status === 404, "Retired /api/admin/send-daily-digest returns HTTP 404");
 
-    // 3. Security: Unauthorized with invalid key
-    const invalidKeyRes = await request("/api/admin/send-daily-digest", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": "completely-wrong-key-12345",
-      },
-      body: JSON.stringify({ users: [{ email: "test@example.com" }] }),
-    });
-    assert(invalidKeyRes.status === 403, "Invalid admin key returns HTTP 403 Forbidden");
-
-    // 4. Authorized via x-admin-key: 2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f with users list
-    console.log("\n[3] Admin Dispatch: Target recipient batch with x-admin-key header");
-    const batchRes = await request("/api/admin/send-daily-digest", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": "2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f",
-      },
-      body: JSON.stringify({
-        dryRun: true,
-        users: [
-          { name: "John Doe", email: "john@example.com" },
-          { name: "Jane Smith", email: "jane@example.com" },
-        ],
-        promptOfTheDay: "Design an event-driven architecture.",
-      }),
-    });
-    assert(batchRes.status === 200, "Authorized batch dispatch returns HTTP 200 OK");
-    assert(batchRes.body?.success === true, "Response reports success: true");
-    assert(batchRes.body?.sentCount === 2, "Dispatched 2 emails accurately");
-    assert(batchRes.body?.total === 2, "Total count matches recipients");
-    assert(
-      batchRes.body?.promptOfTheDay === "Design an event-driven architecture.",
-      "Matches custom prompt of the day"
-    );
-
-    // 5. Authorized via Authorization: Bearer <key> with single email target
-    console.log("\n[4] Admin Dispatch: Single recipient with Bearer authorization");
-    const singleRes = await request("/api/admin/send-daily-digest", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer 2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f",
-      },
-      body: JSON.stringify({
-        dryRun: true,
-        email: "solo.developer@rockgpt.ai",
-        name: "Solo Dev",
-      }),
-    });
-    assert(singleRes.status === 200, "Bearer token dispatch returns HTTP 200 OK");
-    assert(singleRes.body?.success === true, "Single dispatch success: true");
-    assert(singleRes.body?.sentCount === 1, "Dispatched 1 email accurately");
-
-    // 6. Preview Digest Endpoint
-    console.log("\n[5] Admin HTML Preview Endpoint");
-    const previewRes = await request("/api/admin/preview-digest", {
-      headers: { "x-admin-key": "2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f" },
-    });
-    assert(previewRes.status === 200, "Preview endpoint returns HTTP 200 OK");
-    assert(typeof previewRes.body === "string" && previewRes.body.includes("RockGPT"), "Preview returns rendered HTML");
-
-    // 7. Empty list handling
-    console.log("\n[6] Edge Case: Empty users list");
-    const emptyRes = await request("/api/admin/send-daily-digest", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-key": "2d88c438e89b1542f0424c76bd10264076b4a792d63f6580e8646c705ef7dd9f",
-      },
-      body: JSON.stringify({ users: [] }),
-    });
-    assert(emptyRes.status === 200, "Empty list returns HTTP 200");
-    assert(emptyRes.body?.sentCount === 0, "Sent count is 0 when empty users list provided");
-
+    const stealthRes = await request("/suman-admin/api/overview");
+    assert(stealthRes.status === 404, "Unknown browser /suman-admin/api/overview returns HTTP 404");
   } finally {
     await stopTestServer();
     try {

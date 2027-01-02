@@ -61,10 +61,13 @@ export async function createGuestUser() {
   const password = generateHashedPassword(generateUUID());
 
   try {
-    return await db.insert(user).values({ email, password }).returning({
-      email: user.email,
-      id: user.id,
-    });
+    return await db
+      .insert(user)
+      .values({ email, password_hash: password })
+      .returning({
+        email: user.email,
+        id: user.id,
+      });
   } catch (error) {
     throw new ChatbotError("bad_request:database", { cause: error });
   }
@@ -74,20 +77,19 @@ export async function saveChat({
   id,
   userId,
   title,
-  visibility,
+  visibility: _visibility,
 }: {
   id: string;
   userId: string;
   title: string;
-  visibility: VisibilityType;
+  visibility?: VisibilityType;
 }) {
   try {
     return await db.insert(chat).values({
-      createdAt: new Date(),
+      created_at: new Date(),
       id,
       title,
-      userId,
-      visibility,
+      user_id: userId,
     });
   } catch (error) {
     throw new ChatbotError("bad_request:database", {
@@ -99,7 +101,7 @@ export async function saveChat({
 export async function deleteChatById({ id }: { id: string }) {
   try {
     await db.delete(vote).where(eq(vote.chatId, id));
-    await db.delete(message).where(eq(message.chatId, id));
+    await db.delete(message).where(eq(message.chat_id, id));
     await db.delete(stream).where(eq(stream.chatId, id));
 
     const [chatsDeleted] = await db
@@ -117,7 +119,7 @@ export async function deleteAllChatsByUserId({ userId }: { userId: string }) {
     const userChats = await db
       .select({ id: chat.id })
       .from(chat)
-      .where(eq(chat.userId, userId));
+      .where(eq(chat.user_id, userId));
 
     if (userChats.length === 0) {
       return { deletedCount: 0 };
@@ -126,12 +128,12 @@ export async function deleteAllChatsByUserId({ userId }: { userId: string }) {
     const chatIds = userChats.map((c) => c.id);
 
     await db.delete(vote).where(inArray(vote.chatId, chatIds));
-    await db.delete(message).where(inArray(message.chatId, chatIds));
+    await db.delete(message).where(inArray(message.chat_id, chatIds));
     await db.delete(stream).where(inArray(stream.chatId, chatIds));
 
     const deletedChats = await db
       .delete(chat)
-      .where(eq(chat.userId, userId))
+      .where(eq(chat.user_id, userId))
       .returning();
 
     return { deletedCount: deletedChats.length };
@@ -160,10 +162,10 @@ export async function getChatsByUserId({
         .from(chat)
         .where(
           whereCondition
-            ? and(whereCondition, eq(chat.userId, id))
-            : eq(chat.userId, id)
+            ? and(whereCondition, eq(chat.user_id, id))
+            : eq(chat.user_id, id)
         )
-        .orderBy(desc(chat.createdAt))
+        .orderBy(desc(chat.created_at))
         .limit(extendedLimit);
 
     let filteredChats: Chat[] = [];
@@ -182,7 +184,7 @@ export async function getChatsByUserId({
         );
       }
 
-      filteredChats = await query(gt(chat.createdAt, selectedChat.createdAt));
+      filteredChats = await query(gt(chat.created_at, selectedChat.created_at));
     } else if (endingBefore) {
       const [selectedChat] = await db
         .select()
@@ -197,7 +199,7 @@ export async function getChatsByUserId({
         );
       }
 
-      filteredChats = await query(lt(chat.createdAt, selectedChat.createdAt));
+      filteredChats = await query(lt(chat.created_at, selectedChat.created_at));
     } else {
       filteredChats = await query();
     }
@@ -241,12 +243,29 @@ export async function saveMessages({ messages }: { messages: DBMessage[] }) {
 export async function updateMessage({
   id,
   parts,
+  content,
 }: {
   id: string;
-  parts: DBMessage["parts"];
+  parts?: unknown;
+  content?: string;
 }) {
+  const nextContent =
+    typeof content === "string"
+      ? content
+      : Array.isArray(parts)
+        ? parts
+            .filter(
+              (p): p is { type?: string; text?: string } =>
+                Boolean(p && typeof p === "object")
+            )
+            .map((p) => (typeof p.text === "string" ? p.text : ""))
+            .join("")
+        : "";
   try {
-    return await db.update(message).set({ parts }).where(eq(message.id, id));
+    return await db
+      .update(message)
+      .set({ content: nextContent })
+      .where(eq(message.id, id));
   } catch (error) {
     throw new ChatbotError("bad_request:database", {
       cause: error,
@@ -259,8 +278,8 @@ export async function getMessagesByChatId({ id }: { id: string }) {
     return await db
       .select()
       .from(message)
-      .where(eq(message.chatId, id))
-      .orderBy(asc(message.createdAt));
+      .where(eq(message.chat_id, id))
+      .orderBy(asc(message.created_at));
   } catch (error) {
     throw new ChatbotError("bad_request:database", { cause: error });
   }
@@ -284,12 +303,12 @@ export async function voteMessage({
     if (existingVote) {
       return await db
         .update(vote)
-        .set({ isUpvoted: type === "up" })
+        .set({ isUpvoted: type === "up" ? 1 : 0 })
         .where(and(eq(vote.messageId, messageId), eq(vote.chatId, chatId)));
     }
     return await db.insert(vote).values({
       chatId,
-      isUpvoted: type === "up",
+      isUpvoted: type === "up" ? 1 : 0,
       messageId,
     });
   } catch (error) {
@@ -310,13 +329,13 @@ export async function getVotesByChatId({ id }: { id: string }) {
 export async function saveDocument({
   id,
   title,
-  kind,
+  kind: _kind,
   content,
   userId,
 }: {
   id: string;
   title: string;
-  kind: ArtifactKind;
+  kind?: ArtifactKind;
   content: string;
   userId: string;
 }) {
@@ -325,11 +344,10 @@ export async function saveDocument({
       .insert(document)
       .values({
         content,
-        createdAt: new Date(),
         id,
-        kind,
         title,
-        userId,
+        updated_at: new Date(),
+        user_id: userId,
       })
       .returning();
   } catch (error) {
@@ -351,7 +369,7 @@ export async function updateDocumentContent({
       .select()
       .from(document)
       .where(eq(document.id, id))
-      .orderBy(desc(document.createdAt))
+      .orderBy(desc(document.updated_at))
       .limit(1);
 
     const [latest] = docs;
@@ -361,8 +379,8 @@ export async function updateDocumentContent({
 
     return await db
       .update(document)
-      .set({ content })
-      .where(and(eq(document.id, id), eq(document.createdAt, latest.createdAt)))
+      .set({ content, updated_at: new Date() })
+      .where(and(eq(document.id, id), eq(document.updated_at, latest.updated_at)))
       .returning();
   } catch (error) {
     if (error instanceof ChatbotError) {
@@ -380,7 +398,7 @@ export async function getDocumentsById({ id }: { id: string }) {
       .select()
       .from(document)
       .where(eq(document.id, id))
-      .orderBy(asc(document.createdAt));
+      .orderBy(asc(document.updated_at));
 
     return documents;
   } catch (error) {
@@ -394,7 +412,7 @@ export async function getDocumentById({ id }: { id: string }) {
       .select()
       .from(document)
       .where(eq(document.id, id))
-      .orderBy(desc(document.createdAt));
+      .orderBy(desc(document.updated_at));
 
     return selectedDocument;
   } catch (error) {
@@ -421,7 +439,7 @@ export async function deleteDocumentsByIdAfterTimestamp({
 
     return await db
       .delete(document)
-      .where(and(eq(document.id, id), gt(document.createdAt, timestamp)))
+      .where(and(eq(document.id, id), gt(document.updated_at, timestamp)))
       .returning();
   } catch (error) {
     throw new ChatbotError("bad_request:database", { cause: error });
@@ -475,7 +493,7 @@ export async function deleteMessagesByChatIdAfterTimestamp({
       .select({ id: message.id })
       .from(message)
       .where(
-        and(eq(message.chatId, chatId), gte(message.createdAt, timestamp))
+        and(eq(message.chat_id, chatId), gte(message.created_at, timestamp))
       );
 
     const messageIds = messagesToDelete.map(
@@ -492,7 +510,7 @@ export async function deleteMessagesByChatIdAfterTimestamp({
       return await db
         .delete(message)
         .where(
-          and(eq(message.chatId, chatId), inArray(message.id, messageIds))
+          and(eq(message.chat_id, chatId), inArray(message.id, messageIds))
         );
     }
   } catch (error) {
@@ -502,13 +520,16 @@ export async function deleteMessagesByChatIdAfterTimestamp({
 
 export async function updateChatVisibilityById({
   chatId,
-  visibility,
+  visibility: _visibility,
 }: {
   chatId: string;
   visibility: "private" | "public";
 }) {
   try {
-    return await db.update(chat).set({ visibility }).where(eq(chat.id, chatId));
+    return await db
+      .update(chat)
+      .set({ updated_at: new Date() })
+      .where(eq(chat.id, chatId));
   } catch (error) {
     throw new ChatbotError("bad_request:database", { cause: error });
   }
@@ -543,11 +564,11 @@ export async function getMessageCountByUserId({
     const [stats] = await db
       .select({ count: count(message.id) })
       .from(message)
-      .innerJoin(chat, eq(message.chatId, chat.id))
+      .innerJoin(chat, eq(message.chat_id, chat.id))
       .where(
         and(
-          eq(chat.userId, id),
-          gte(message.createdAt, cutoffTime),
+          eq(chat.user_id, id),
+          gte(message.created_at, cutoffTime),
           eq(message.role, "user")
         )
       )

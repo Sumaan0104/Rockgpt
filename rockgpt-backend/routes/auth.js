@@ -13,6 +13,7 @@ import OtpRateLimit from "../models/OtpRateLimit.js";
 import RefreshToken from "../models/RefreshToken.js";
 import { authLimiter, loginSignupLimiter, getClientIpFromReq } from "../middleware/limit.js";
 import { authMiddleware, requireAuth } from "../middleware/auth.js";
+import { getRuntimeConfig } from "../admin/runtimeConfig.js";
 
 const router = express.Router();
 
@@ -214,6 +215,7 @@ function generateToken(user) {
       email: user.email,
       name: user.name,
       plan: user.plan || "free",
+      tokenVersion: typeof user.tokenVersion === "number" ? user.tokenVersion : 0,
       scope: "access",
     },
     JWT_SECRET,
@@ -478,6 +480,12 @@ function getOtpEmailTemplate(code, title, subtitle) {
 // 1. Sign Up (Immediately creates/stores user data & password in MongoDB + dispatches OTP)
 router.post("/signup", loginSignupLimiter, async (req, res) => {
   try {
+    const runtimeCfg = await getRuntimeConfig();
+    if (runtimeCfg?.features?.signup === false) {
+      return res.status(403).json({
+        error: "New registrations are temporarily disabled by the administrator.",
+      });
+    }
     const parseResult = signupSchema.safeParse(req.body);
     if (!parseResult.success) {
       const msg = parseResult.error.issues[0]?.message || "Invalid registration data.";
@@ -693,7 +701,14 @@ router.post("/verify", authLimiter, async (req, res) => {
       });
     } else {
       if (otpDoc.passwordHash) user.passwordHash = otpDoc.passwordHash;
-      user.isVerified = true;
+      if (user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
+      });
+    }
+
+    user.isVerified = true;
       user.failedOtpAttempts = 0;
       user.lockedUntil = null;
       user.lastLoginAt = new Date();
@@ -794,6 +809,13 @@ async function handleSignIn(req, res) {
       await user.save();
       return res.status(401).json({
         error: "Incorrect password. Please try again.",
+      });
+    }
+
+    if (user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
       });
     }
 
@@ -1142,6 +1164,13 @@ router.post("/reset-password", authLimiter, async (req, res) => {
     user.password = null;
     user.failedOtpAttempts = 0;
     user.lockedUntil = null;
+    if (user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
+      });
+    }
+
     user.isVerified = true;
     user.lastLoginAt = new Date();
     await user.save();
@@ -1388,6 +1417,20 @@ router.post("/google", authLimiter, async (req, res) => {
     const cleanEmail = googleUser.email;
     let user = await findUserByEmail(cleanEmail);
 
+    const runtimeCfg = await getRuntimeConfig();
+    if (runtimeCfg?.features?.googleAuth === false) {
+      return res.status(403).json({
+        error: "Google Sign-In is temporarily disabled by the administrator.",
+      });
+    }
+
+    if (user && user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
+      });
+    }
+
     if (!user) {
       try {
         user = await User.create({
@@ -1410,7 +1453,14 @@ router.post("/google", authLimiter, async (req, res) => {
     }
     if (user) {
       if (!user.googleId && googleUser.googleId) user.googleId = googleUser.googleId;
-      user.isVerified = true;
+      if (user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
+      });
+    }
+
+    user.isVerified = true;
       user.failedOtpAttempts = 0;
       user.lockedUntil = null;
       user.lastLoginAt = new Date();
@@ -1529,6 +1579,13 @@ router.post("/verify-2fa", authLimiter, async (req, res) => {
 
     if (!is2faValid) {
       return res.status(400).json({ error: "Invalid two-factor authentication code." });
+    }
+
+    if (user.isSuspended) {
+      return res.status(403).json({
+        error: user.suspendedReason || "This account has been suspended by an administrator.",
+        suspended: true,
+      });
     }
 
     user.isVerified = true;

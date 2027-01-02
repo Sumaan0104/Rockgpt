@@ -71,7 +71,10 @@ export const VersionFooter = ({
             ? [
                 ...documents.filter((document) =>
                   isAfter(
-                    new Date(document.createdAt),
+                    new Date(
+                      (document as { createdAt?: Date }).createdAt ??
+                        document.updated_at
+                    ),
                     new Date(
                       getDocumentTimestampByIndex(
                         documents,

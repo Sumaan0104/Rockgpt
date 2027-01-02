@@ -59,9 +59,10 @@ export function getDocumentTimestampByIndex(
   index: number,
 ) {
   if (!documents) { return new Date(); }
-  if (index > documents.length) { return new Date(); }
+  if (index >= documents.length) { return new Date(); }
 
-  return documents[index].createdAt;
+  const doc = documents[index] as Document & { createdAt?: Date };
+  return doc?.createdAt ?? doc?.updated_at ?? new Date();
 }
 
 export function sanitizeText(text: string) {
@@ -69,14 +70,24 @@ export function sanitizeText(text: string) {
 }
 
 export function convertToUIMessages(messages: DBMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
-    id: message.id,
-    role: message.role as 'user' | 'assistant' | 'system',
-    parts: message.parts as UIMessagePart<CustomUIDataTypes, ChatTools>[],
-    metadata: {
-      createdAt: formatISO(message.createdAt),
-    },
-  }));
+  return messages.map((message) => {
+    const msgWithCompat = message as DBMessage & {
+      parts?: UIMessagePart<CustomUIDataTypes, ChatTools>[];
+      createdAt?: Date;
+    };
+    let parts = msgWithCompat.parts;
+    if (!parts) {
+      parts = [{ type: 'text', text: message.content ?? '' }];
+    }
+    return {
+      id: message.id,
+      role: message.role as 'user' | 'assistant' | 'system',
+      parts,
+      metadata: {
+        createdAt: formatISO(msgWithCompat.createdAt ?? message.created_at),
+      },
+    };
+  });
 }
 
 export function getTextFromMessage(message: ChatMessage | UIMessage): string {

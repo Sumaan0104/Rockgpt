@@ -22,6 +22,20 @@ const chatSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    reported: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    reportReason: {
+      type: String,
+      default: "",
+      maxlength: 500,
+    },
+    reportedAt: {
+      type: Date,
+      default: null,
+    },
     deletedAt: {
       type: Date,
       default: null,

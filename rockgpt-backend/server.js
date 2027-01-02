@@ -12,7 +12,9 @@ import mongoose from "mongoose";
 import authRoutes, { setGoogleOAuthClientForTesting } from "./routes/auth.js";
 import chatsRoutes from "./routes/chats.js";
 import chatRoutes from "./routes/chat.js";
-import adminRoutes from "./routes/admin.js";
+import { createAdminRouter } from "./admin/router.js";
+import { getAdminPath } from "./admin/config.js";
+import { getActiveAnnouncements, getRuntimeConfig } from "./admin/runtimeConfig.js";
 import { authMiddleware } from "./middleware/auth.js";
 import { globalLimiter } from "./middleware/limit.js";
 import { sanitizeInput } from "./middleware/sanitize.js";
@@ -20,16 +22,13 @@ import User from "./models/User.js";
 
 // ═══ ENVIRONMENT INTEGRITY & KEY STRENGTH VALIDATION ═══
 const JWT_SECRET = process.env.JWT_SECRET;
-const ADMIN_SECRET = process.env.ADMIN_SECRET;
 const INTERNAL_SERVICE_KEY = process.env.INTERNAL_SERVICE_KEY;
+const ADMIN_PATH = getAdminPath();
 
 if (process.env.NODE_ENV === "production") {
   if (!JWT_SECRET || JWT_SECRET.length < 32) {
     console.error("[FATAL CRITICAL SECURITY] JWT_SECRET is missing or weak (<32 characters). Terminating process.");
     process.exit(1);
-  }
-  if (!ADMIN_SECRET || ADMIN_SECRET.length < 32) {
-    console.warn("[SECURITY WARNING] ADMIN_SECRET is missing or <32 chars; /api/admin endpoints will fail closed until set.");
   }
   if (!INTERNAL_SERVICE_KEY || INTERNAL_SERVICE_KEY.length < 32) {
     console.warn("[SECURITY WARNING] INTERNAL_SERVICE_KEY is missing or <32 chars; service-key auth disabled until set.");
@@ -86,27 +85,41 @@ const defaultAllowedOrigins = [
   "http://127.0.0.1:5173",
 ];
 const envClientUrl = (process.env.CLIENT_URL || "").trim();
+const envAppUrl = (process.env.APP_URL || "").trim();
+const envAdminOrigin = (process.env.ADMIN_PUBLIC_ORIGIN || "").trim();
 const envAllowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
   : [];
 const allowedOrigins = Array.from(
-  new Set([...defaultAllowedOrigins, ...(envClientUrl ? [envClientUrl] : []), ...envAllowedOrigins])
+  new Set([
+    ...defaultAllowedOrigins,
+    ...(envClientUrl ? [envClientUrl] : []),
+    ...(envAppUrl ? [envAppUrl] : []),
+    ...(envAdminOrigin ? [envAdminOrigin] : []),
+    ...envAllowedOrigins,
+  ])
 );
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-    exposedHeaders: ["X-Chat-Id"],
-  })
-);
+const publicCors = cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+  exposedHeaders: ["X-Chat-Id"],
+});
+
+app.use((req, res, next) => {
+  // Stealth admin enforces its own strict Origin/CSRF checks after trusted-device verification
+  if (req.path === ADMIN_PATH || req.path.startsWith(`${ADMIN_PATH}/`)) {
+    return next();
+  }
+  return publicCors(req, res, next);
+});
 
 // ═══ COMPRESSION MIDDLEWARE (EXCLUDES SSE / TEXT/EVENT-STREAM) ═══
 app.use(
@@ -135,21 +148,41 @@ app.use(
   })
 );
 app.use(cookieParser());
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+const jsonBodyParser = express.json({ limit: "10mb" });
+const urlencodedBodyParser = express.urlencoded({ extended: true, limit: "10mb" });
+
+app.use((req, res, next) => {
+  if (req.path === ADMIN_PATH || req.path.startsWith(`${ADMIN_PATH}/`)) {
+    return next();
+  }
+  return jsonBodyParser(req, res, next);
+});
+app.use((req, res, next) => {
+  if (req.path === ADMIN_PATH || req.path.startsWith(`${ADMIN_PATH}/`)) {
+    return next();
+  }
+  return urlencodedBodyParser(req, res, next);
+});
 
 // DDoS / Burst Rate Limiting
 app.use(globalLimiter);
 
-// SQL / NoSQL Injection Sanitization
-app.use(sanitizeInput);
+// SQL / NoSQL Injection Sanitization (admin router applies its own after device verification)
+app.use((req, res, next) => {
+  if (req.path === ADMIN_PATH || req.path.startsWith(`${ADMIN_PATH}/`)) {
+    return next();
+  }
+  return sanitizeInput(req, res, next);
+});
+
+// ═══ STEALTH ADMIN GATE (configurable via ADMIN_PATH, default /suman-admin) ═══
+app.use(ADMIN_PATH, createAdminRouter());
 
 // ═══ API ROUTE MOUNTING ═══
 app.use("/api/auth", authRoutes);
 app.use("/api/chats", chatsRoutes);
 app.use("/api/conversations", chatsRoutes); // Backward-compatibility alias
 app.use("/api/chat", chatRoutes);
-app.use("/api/admin", adminRoutes);
 
 // ═══ SETTINGS ROUTES (/api/me/settings) ═══
 app.get("/api/me/settings", authMiddleware, async (req, res) => {
@@ -221,6 +254,29 @@ app.get("/me", authMiddleware, (req, res) => {
   });
 });
 
+// ═══ PUBLIC RUNTIME APP META (ANNOUNCEMENTS, MAINTENANCE, FEATURE SWITCHES) ═══
+app.get("/api/app-meta", async (req, res) => {
+  try {
+    const [cfg, announcements] = await Promise.all([
+      getRuntimeConfig(),
+      getActiveAnnouncements(),
+    ]);
+    res.json({
+      maintenanceMode: Boolean(cfg.maintenanceMode),
+      maintenanceMessage: cfg.maintenanceMode ? cfg.maintenanceMessage : "",
+      features: cfg.features,
+      announcements,
+    });
+  } catch {
+    res.json({
+      maintenanceMode: false,
+      maintenanceMessage: "",
+      features: { webSearch: true, vision: true, pdf: true, voice: true, googleAuth: true, signup: true },
+      announcements: [],
+    });
+  }
+});
+
 // ═══ HEALTH CHECKS ═══
 app.get("/api/version", (req, res) => {
   res.json({
@@ -251,6 +307,11 @@ app.get("/", (req, res) => {
     creator: "Suman Mansuri (Rock)",
     version: "5.0.0",
   });
+});
+
+// Canonical uniform 404 handler (identical status, headers, and body across unknown routes and unverified admin probes)
+app.use((req, res) => {
+  res.status(404).type("text/plain").send("Not Found");
 });
 
 // ═══ GLOBAL SAFE ERROR HANDLER (NO STACK TRACE LEAKS) ═══

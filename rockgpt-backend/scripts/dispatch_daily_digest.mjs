@@ -19,7 +19,9 @@ function logToFile(line) {
   }
 }
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "rockgpt_super_secret_key_change_this_later_2026";
+if (!process.env.JWT_SECRET) {
+  console.warn("[Digest] JWT_SECRET not set in environment.");
+}
 
 const mongoose = (await import("mongoose")).default;
 const nodemailer = (await import("nodemailer")).default;
@@ -29,7 +31,7 @@ const {
   buildDailyDigestHtml,
   filterAuthenticRecipients,
   isDeliverableDomain,
-} = await import("../routes/admin.js");
+} = await import("../services/digestService.js");
 
 const user = (process.env.EMAIL_USER || "").trim();
 const pass = (process.env.EMAIL_PASS || "").replace(/\s+/g, "");

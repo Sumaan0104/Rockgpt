@@ -1,0 +1,46 @@
+name: RockGPT Encrypted Daily Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: encrypted-daily-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Create & Verify Encrypted MongoDB Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: rockgpt-backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: rockgpt-backend
+        run: npm ci --omit=dev
+
+      - name: Run Encrypted Backup & Round-Trip Verification
+        working-directory: rockgpt-backend
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: npm run admin:backup
+
+      - name: Upload Encrypted Backup Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rockgpt-encrypted-backup
+          path: rockgpt-backend/backups/*.enc
+          retention-days: 14
+          if-no-files-found: error

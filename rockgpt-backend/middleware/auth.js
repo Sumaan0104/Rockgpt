@@ -86,6 +86,20 @@ export async function authMiddleware(req, res, next) {
             } catch {}
           }
           if (user) {
+            if (user.isSuspended) {
+              return res.status(403).json({
+                error: user.suspendedReason || "This account has been suspended by an administrator.",
+                suspended: true,
+              });
+            }
+            if (
+              typeof decoded.tokenVersion === "number" &&
+              typeof user.tokenVersion === "number" &&
+              decoded.tokenVersion !== user.tokenVersion
+            ) {
+              req.user = null;
+              return next();
+            }
             req.user = user;
             return next();
           }
@@ -115,6 +129,12 @@ export async function authMiddleware(req, res, next) {
       }
 
       if (user) {
+        if (user.isSuspended) {
+          return res.status(403).json({
+            error: user.suspendedReason || "This account has been suspended by an administrator.",
+            suspended: true,
+          });
+        }
         req.user = user;
         return next();
       }

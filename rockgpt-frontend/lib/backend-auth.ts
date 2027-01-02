@@ -1,6 +1,6 @@
 const CONFIGURED_BACKEND =
-  process.env.VITE_BACKEND_URL ||
   process.env.BACKEND_URL ||
+  process.env.VITE_BACKEND_URL ||
   "https://rockgpt.onrender.com";
 
 let resolvedBackendUrl: string | null = null;

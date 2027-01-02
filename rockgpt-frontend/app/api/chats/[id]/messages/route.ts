@@ -383,6 +383,8 @@ export async function POST(
         if (finalText && userSaveAllowed) {
           let assistantMsgId = generateUUID();
           const finalStatus = aborted ? "stopped" : generationRecord.status;
+          const approxTokIn = Math.max(1, Math.ceil(content.length / 4));
+          const approxTokOut = Math.max(1, Math.ceil(finalText.length / 4));
 
           if (!user.email.startsWith("guest-")) {
             try {
@@ -394,6 +396,10 @@ export async function POST(
                   content: finalText,
                   sources: generationRecord.sources,
                   status: finalStatus,
+                  model: timingInfo.model || (mode === "deep" ? "openai/gpt-oss-120b" : "openai/gpt-oss-20b"),
+                  tokensIn: approxTokIn,
+                  tokensOut: approxTokOut,
+                  latencyMs: Date.now() - reqStartedAt,
                 },
                 timeoutMs: 8000,
                 clientIp,

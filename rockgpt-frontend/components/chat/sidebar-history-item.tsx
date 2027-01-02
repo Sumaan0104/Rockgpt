@@ -39,7 +39,8 @@ const PureChatItem = ({
 }) => {
   const { visibilityType, setVisibilityType } = useChatVisibility({
     chatId: chat.id,
-    initialVisibilityType: chat.visibility,
+    initialVisibilityType:
+      (chat as { visibility?: "private" | "public" }).visibility ?? "private",
   });
   const closeMobile = useCallback(() => {
     setOpenMobile(false);

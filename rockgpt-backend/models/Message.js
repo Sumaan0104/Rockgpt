@@ -57,6 +57,22 @@ const messageSchema = new mongoose.Schema(
       enum: ["complete", "stopped", "error"],
       default: "complete",
     },
+    model: {
+      type: String,
+      default: "",
+    },
+    tokensIn: {
+      type: Number,
+      default: 0,
+    },
+    tokensOut: {
+      type: Number,
+      default: 0,
+    },
+    estimatedCostUsd: {
+      type: Number,
+      default: 0,
+    },
     createdAt: {
       type: Date,
       default: Date.now,

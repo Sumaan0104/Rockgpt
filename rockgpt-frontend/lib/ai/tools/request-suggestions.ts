@@ -30,7 +30,7 @@ export const requestSuggestions = ({
         };
       }
 
-      if (document.userId !== session.user?.id) {
+      if (document.user_id !== session.user?.id) {
         return { error: "Forbidden" };
       }
 
@@ -71,34 +71,46 @@ export const requestSuggestions = ({
             continue;
           }
 
-          const suggestion = {
+          const suggestionItem: Omit<
+            Suggestion,
+            "userId" | "createdAt" | "documentCreatedAt"
+          > = {
             description: element.description,
             documentId,
             id: generateUUID(),
-            isResolved: false,
+            isResolved: 0,
             originalText: element.originalSentence,
             suggestedText: element.suggestedSentence,
           };
 
           dataStream.write({
-            data: suggestion as Suggestion,
+            data: {
+              ...suggestionItem,
+              createdAt: new Date(),
+              documentCreatedAt:
+                (document as { createdAt?: Date }).createdAt ??
+                document.updated_at,
+              userId: session.user?.id ?? null,
+            },
             transient: true,
             type: "data-suggestion",
           });
 
-          suggestions.push(suggestion);
+          suggestions.push(suggestionItem);
           processedCount += 1;
         }
       }
 
       if (session.user?.id) {
         const userId = session.user.id;
+        const documentCreatedAt =
+          (document as { createdAt?: Date }).createdAt ?? document.updated_at;
 
         await saveSuggestions({
           suggestions: suggestions.map((suggestion) => ({
             ...suggestion,
             createdAt: new Date(),
-            documentCreatedAt: document.createdAt,
+            documentCreatedAt,
             userId,
           })),
         });
@@ -106,7 +118,8 @@ export const requestSuggestions = ({
 
       return {
         id: documentId,
-        kind: document.kind,
+        kind:
+          (document as { kind?: "text" | "code" | "sheet" }).kind ?? "text",
         message: "Suggestions have been added to the document",
         title: document.title,
       };
