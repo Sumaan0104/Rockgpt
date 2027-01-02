@@ -113,9 +113,17 @@ const publicCors = cors({
   exposedHeaders: ["X-Chat-Id"],
 });
 
+function hasPotentialAdminCredentialOrEnroll(req) {
+  const pathStr = req.path || "";
+  if (pathStr !== ADMIN_PATH && !pathStr.startsWith(`${ADMIN_PATH}/`)) return false;
+  const rawDev = req.cookies?.["__Host-rg_admin_dev"] || req.headers?.cookie?.match(/(?:^|;\s*)__Host-rg_admin_dev=([a-f0-9]{64})/i)?.[1];
+  if (rawDev && /^[a-f0-9]{64}$/i.test(String(rawDev))) return true;
+  return req.method === "GET" && pathStr === `${ADMIN_PATH}/enroll` && /^[a-f0-9]{64}$/i.test(String(req.query?.token || ""));
+}
+
 app.use((req, res, next) => {
-  // Stealth admin enforces its own strict Origin/CSRF checks after trusted-device verification
-  if (req.path === ADMIN_PATH || req.path.startsWith(`${ADMIN_PATH}/`)) {
+  // Enforce standard publicCors on unauthenticated /suman-admin probes so GET/HEAD/POST/OPTIONS & foreign Origin match any random URL
+  if (hasPotentialAdminCredentialOrEnroll(req)) {
     return next();
   }
   return publicCors(req, res, next);

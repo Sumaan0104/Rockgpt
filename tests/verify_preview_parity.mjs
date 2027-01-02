@@ -22,6 +22,10 @@ const VOLATILE_HEADERS = new Set([
   "set-cookie",
   "report-to",
   "nel",
+  "cf-ray",
+  "rndr-id",
+  "ratelimit-remaining",
+  "ratelimit-reset",
 ]);
 
 function normalizeHeaders(res) {
@@ -118,7 +122,7 @@ async function main() {
     const hRand = normalizeHeaders(rRand);
 
     const statusOk =
-      c.method === "OPTIONS"
+      c.method === "OPTIONS" || Boolean(c.headers.Origin)
         ? rAdmin.status === rRand.status
         : rAdmin.status === 404 && rRand.status === 404;
     const headersOk = JSON.stringify(hAdmin) === JSON.stringify(hRand);
