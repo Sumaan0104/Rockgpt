@@ -1,7 +1,13 @@
 import crypto from "crypto";
 import dns from "dns/promises";
 import express from "express";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import User from "../models/User.js";
+import Chat from "../models/Chat.js";
+import Message from "../models/Message.js";
+import { isServiceKeyValid } from "../middleware/auth.js";
+import { authLimiter } from "../middleware/limit.js";
 import { sendEmail } from "./auth.js";
 
 const router = express.Router();
@@ -259,6 +265,268 @@ function verifyAdminSecret(req, res, next) {
 
   next();
 }
+
+function getAllowedAdminEmails() {
+  const raw = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "mansurisumaan@gmail.com";
+  return raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Dual-factor Admin Access guard for read-only owner analytics:
+ * Accepts EITHER valid ADMIN_SECRET (x-admin-key) OR an authenticated, verified owner account
+ * matching ADMIN_EMAILS verified via signed JWT or cryptographically verified INTERNAL_SERVICE_KEY
+ * backed by a verified User record in MongoDB.
+ */
+async function verifyAdminAccess(req, res, next) {
+  const adminSecret = process.env.ADMIN_SECRET;
+  const presentedKey =
+    req.headers["x-admin-key"] ||
+    (req.headers["authorization"] &&
+      req.headers["authorization"].startsWith("AdminKey ") &&
+      req.headers["authorization"].slice(9));
+
+  if (presentedKey) {
+    if (!adminSecret || adminSecret.length < 32) {
+      return res.status(403).json({ error: "Unauthorized" });
+    }
+    const expected = Buffer.from(adminSecret, "utf8");
+    const actual = Buffer.from(String(presentedKey), "utf8");
+    if (expected.length === actual.length && crypto.timingSafeEqual(expected, actual)) {
+      req.adminAuthMethod = "admin_key";
+      return next();
+    }
+    return res.status(403).json({ error: "Unauthorized" });
+  }
+
+  const allowedEmails = getAllowedAdminEmails();
+  let candidateEmail = null;
+
+  // Path 1: Direct user JWT cookie or Authorization Bearer token
+  const authHeader = req.headers.authorization;
+  let token = null;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    token = authHeader.slice(7).trim();
+  } else if (req.cookies?.token) {
+    token = req.cookies.token;
+  } else if (req.cookies?.rockgpt_token) {
+    token = req.cookies.rockgpt_token;
+  }
+
+  if (token && process.env.JWT_SECRET) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+      if (
+        decoded &&
+        decoded.is2faPending !== true &&
+        decoded.scope !== "2fa_temp" &&
+        decoded.purpose !== "2fa_pending" &&
+        (!decoded.scope || decoded.scope === "access") &&
+        decoded.email
+      ) {
+        candidateEmail = String(decoded.email).trim().toLowerCase();
+      }
+    } catch {
+      // Fall through to service key check if present
+    }
+  }
+
+  // Path 2: Trusted Next.js server-to-server proxy carrying INTERNAL_SERVICE_KEY
+  if (!candidateEmail) {
+    const serviceKey = req.headers["x-service-key"] || req.headers["x-internal-service"];
+    if (serviceKey && isServiceKeyValid(serviceKey) && req.headers["x-user-email"]) {
+      candidateEmail = String(req.headers["x-user-email"]).trim().toLowerCase();
+    }
+  }
+
+  if (!candidateEmail) {
+    return res.status(401).json({ error: "Unauthorized. Owner sign-in or admin key required." });
+  }
+
+  if (!allowedEmails.includes(candidateEmail)) {
+    return res.status(403).json({ error: "Forbidden. Owner account required." });
+  }
+
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ error: "Database unavailable" });
+  }
+
+  const dbUser = await User.findOne({ email: candidateEmail, isVerified: true })
+    .select("_id email name isVerified")
+    .lean();
+
+  if (!dbUser) {
+    return res.status(403).json({ error: "Forbidden. Verified owner account not found." });
+  }
+
+  req.adminUser = dbUser;
+  req.adminAuthMethod = "owner_session";
+  return next();
+}
+
+function escapeRegex(str) {
+  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isSyntheticTestEmail(email) {
+  const clean = String(email || "").trim().toLowerCase();
+  const domain = clean.split("@")[1] || "";
+  return (
+    TEST_DOMAIN_PATTERNS.some((p) => p.test(domain)) ||
+    TEST_EMAIL_PATTERNS.some((p) => p.test(clean))
+  );
+}
+
+/**
+ * GET /api/admin/users
+ * Returns aggregated user telemetry & non-sensitive directory (name, email/Gmail, provider, verification, activity counts).
+ * Never exposes password hashes, TOTP secrets, or private message contents.
+ */
+router.get("/users", authLimiter, verifyAdminAccess, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: "MongoDB Atlas is not connected yet." });
+    }
+
+    const search = String(req.query.search || "").trim().slice(0, 100);
+    const filter = String(req.query.filter || "all").toLowerCase();
+    const includeTest = String(req.query.includeTest || "false").toLowerCase() === "true";
+    const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || "50"), 10) || 50));
+
+    const allRawUsers = await User.find({ email: { $exists: true, $ne: "" } })
+      .select("name email isVerified googleId createdAt lastLoginAt")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const realUsers = [];
+    let testAccountsHidden = 0;
+    for (const u of allRawUsers) {
+      if (!includeTest && isSyntheticTestEmail(u.email)) {
+        testAccountsHidden++;
+        continue;
+      }
+      realUsers.push(u);
+    }
+
+    const [chatAgg, msgAgg] = await Promise.all([
+      Chat.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: "$userId", chatCount: { $sum: 1 }, lastChatAt: { $max: "$updatedAt" } } },
+      ]),
+      Message.aggregate([
+        { $match: { userId: { $ne: null } } },
+        { $group: { _id: "$userId", messageCount: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const chatByUser = new Map(chatAgg.map((c) => [String(c._id), c]));
+    const msgByUser = new Map(msgAgg.map((m) => [String(m._id), m.messageCount || 0]));
+
+    const now = Date.now();
+    const dayAgo = now - 24 * 60 * 60 * 1000;
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+
+    let verifiedUsers = 0;
+    let gmailUsers = 0;
+    let googleUsers = 0;
+    let emailOtpUsers = 0;
+    let activeLast24h = 0;
+    let activeLast7d = 0;
+    let joinedLast7d = 0;
+    let totalChats = 0;
+    let totalMessages = 0;
+
+    const enriched = realUsers.map((u) => {
+      const uid = String(u._id);
+      const email = String(u.email || "").trim().toLowerCase();
+      const isGmail = /@gmail\.com$/i.test(email);
+      const isGoogle = Boolean(u.googleId);
+      const isVerified = Boolean(u.isVerified);
+      const cStats = chatByUser.get(uid);
+      const chatCount = cStats?.chatCount || 0;
+      const messageCount = msgByUser.get(uid) || 0;
+
+      const loginTs = u.lastLoginAt ? new Date(u.lastLoginAt).getTime() : 0;
+      const chatTs = cStats?.lastChatAt ? new Date(cStats.lastChatAt).getTime() : 0;
+      const createdTs = u.createdAt ? new Date(u.createdAt).getTime() : 0;
+      const lastActivityTs = Math.max(loginTs, chatTs);
+
+      if (isVerified) verifiedUsers++;
+      if (isGmail) gmailUsers++;
+      if (isGoogle) googleUsers++;
+      else emailOtpUsers++;
+      if (lastActivityTs >= dayAgo) activeLast24h++;
+      if (lastActivityTs >= weekAgo) activeLast7d++;
+      if (createdTs >= weekAgo) joinedLast7d++;
+      totalChats += chatCount;
+      totalMessages += messageCount;
+
+      return {
+        id: uid,
+        name: String(u.name || "").trim() || "RockGPT User",
+        email,
+        isGmail,
+        authProvider: isGoogle ? "Google" : "Email OTP",
+        isVerified,
+        isTestAccount: isSyntheticTestEmail(email),
+        chatCount,
+        messageCount,
+        lastLoginAt: u.lastLoginAt || null,
+        lastActivityAt: lastActivityTs ? new Date(lastActivityTs).toISOString() : null,
+        createdAt: u.createdAt || null,
+      };
+    });
+
+    const filtered = enriched.filter((u) => {
+      if (filter === "gmail" && !u.isGmail) return false;
+      if (filter === "google" && u.authProvider !== "Google") return false;
+      if (filter === "otp" && u.authProvider !== "Email OTP") return false;
+      if (filter === "verified" && !u.isVerified) return false;
+      if (search) {
+        const rx = new RegExp(escapeRegex(search), "i");
+        if (!rx.test(u.name) && !rx.test(u.email)) return false;
+      }
+      return true;
+    });
+
+    const totalMatched = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalMatched / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    const items = filtered.slice(start, start + limit);
+
+    return res.json({
+      success: true,
+      summary: {
+        totalUsers: realUsers.length,
+        verifiedUsers,
+        gmailUsers,
+        googleUsers,
+        emailOtpUsers,
+        activeLast24h,
+        activeLast7d,
+        joinedLast7d,
+        totalChats,
+        totalMessages,
+        testAccountsHidden,
+      },
+      pagination: {
+        page: safePage,
+        limit,
+        total: totalMatched,
+        totalPages,
+      },
+      users: items,
+    });
+  } catch (err) {
+    console.error("[Admin Users] Failed to query user directory:", err);
+    return res.status(500).json({ error: "Failed to load user directory" });
+  }
+});
 
 /**
  * POST /api/admin/send-daily-digest

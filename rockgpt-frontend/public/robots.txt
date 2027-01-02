@@ -4,12 +4,14 @@
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -18,6 +20,7 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -26,6 +29,7 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -34,6 +38,7 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -42,6 +47,7 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -50,6 +56,7 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
@@ -58,12 +65,14 @@ Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
 Disallow: /chat/
 Disallow: /RockGPT.html
 

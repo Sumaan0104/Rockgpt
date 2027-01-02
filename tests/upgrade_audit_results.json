@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-30T08:00:13.573Z",
+  "timestamp": "2027-01-02T06:30:36.090Z",
   "passed": 23,
   "failed": 0,
   "skipped": [],
@@ -56,7 +56,7 @@
       "section": "Search Fallback",
       "name": "Free zero-key FX fallback resolves USD to INR with source chip",
       "status": "PASS",
-      "detail": "Exchange rate (2026-12-29): 1 USD = 93.58 INR"
+      "detail": "Exchange rate (2026-12-31): 1 USD = 93.53 INR"
     },
     {
       "section": "Search Fallback",
@@ -68,13 +68,13 @@
       "section": "PDF E2E",
       "name": "Digital text PDF Q&A extracts exact invoice number, amount & page citation",
       "status": "PASS",
-      "detail": "first=734ms total=773ms reply=\"**Invoice number:** RK-2026-99   **Total amount:** Rs 4,850    *Source: Page 1 of the PDF.*\""
+      "detail": "first=5593ms total=5665ms reply=\"**Total amount:** Rs 4850   **Invoice number:** RK-2026-99    *Source: Page 1 of the PDF.*\""
     },
     {
       "section": "PDF E2E",
       "name": "Multi-turn PDF follow-up remembers Page 2 warranty & delivery date without re-uploading",
       "status": "PASS",
-      "detail": "first=1104ms reply=\"**Warranty duration:** 24 months   **Delivery date:** March 15, 2026    *Source: Page 2 of the PDF.*\""
+      "detail": "first=2907ms reply=\"**Warranty duration:** 24 months   **Delivery date:** March 15, 2026    *Source: Page 2 of the PDF.*\""
     },
     {
       "section": "PDF E2E",
@@ -86,13 +86,13 @@
       "section": "PDF E2E",
       "name": "Scanned PDF OCR read bitmap text accurately via multimodal Gemini",
       "status": "PASS",
-      "detail": "first=1968ms total=2131ms readExact=true reply=\"Based on [Page 1] of the attached PDF, there is no code written in the image. The page only contains the text:  ```text SCAN 9042 \""
+      "detail": "first=7625ms total=7895ms readExact=true reply=\"Based on page 1 of the attached PDF, there is no code written. The document only contains the text:  ```text SCAN 9042 ```\""
     },
     {
       "section": "Web Search E2E",
       "name": "Returns synthesized answer with live source chips and zero raw 【...】 markers",
       "status": "PASS",
-      "detail": "first=2873ms total=2895ms sources=5 reply=\"The current Node.js LTS release is **Node.js 26.15.1 (LTS)**.\""
+      "detail": "first=6478ms total=6478ms sources=5 reply=\"The latest Long‑Term Support (LTS) release of Node.js is **v26.15.1 LTS**.\""
     },
     {
       "section": "SEO & Schema",
