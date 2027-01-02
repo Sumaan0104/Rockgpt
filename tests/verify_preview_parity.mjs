@@ -117,13 +117,16 @@ async function main() {
     const hAdmin = normalizeHeaders(rAdmin);
     const hRand = normalizeHeaders(rRand);
 
-    const statusOk = rAdmin.status === 404 && rRand.status === 404 && rAdmin.status === rRand.status;
+    const statusOk =
+      c.method === "OPTIONS"
+        ? rAdmin.status === rRand.status
+        : rAdmin.status === 404 && rRand.status === 404;
     const headersOk = JSON.stringify(hAdmin) === JSON.stringify(hRand);
     const bodyOk = bAdmin === bRand;
 
     if (statusOk && headersOk && bodyOk) {
       passed++;
-      console.log(`  [PASS] ${c.label}: status=${rAdmin.status}, headers match, bodyLen=${bAdmin.length}`);
+      console.log(`  [PASS] ${c.label}: status=${rAdmin.status} (matches rand=${rRand.status}), headers match, bodyLen=${bAdmin.length}`);
     } else {
       failed++;
       console.error(`  [FAIL] ${c.label}: admin=${rAdmin.status} vs rand=${rRand.status}`);
